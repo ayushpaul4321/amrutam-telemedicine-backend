@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@amrutam/types": ["../../shared/types/src"],
+      "@amrutam/utils": ["../../shared/utils/src"]
+    }
+  },
+  "include": [
+    "src/**/*", 
+    "../../shared/types/src/**/*",
+    "../../shared/utils/src/**/*"
+  ],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "**/__tests__/**"]
+}

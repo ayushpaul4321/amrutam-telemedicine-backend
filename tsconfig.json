@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "lib": ["ES2020"],
+    "outDir": "./dist",
+    "rootDir": "./",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "baseUrl": "./",
+    "paths": {
+      "@amrutam/types": ["./shared/types/src"],
+      "@amrutam/utils": ["./shared/utils/src"],
+      "@amrutam/auth-service": ["./services/auth/src"],
+      "@amrutam/booking-service": ["./services/booking/src"],
+      "@amrutam/user-service": ["./services/user/src"],
+      "@amrutam/consultation-service": ["./services/consultation/src"]
+    }
+  },
+  "include": [
+    "services/**/*",
+    "shared/**/*",
+    "scripts/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
+}
