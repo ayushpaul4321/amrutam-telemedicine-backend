@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { DoctorController } from '../controllers/doctor.controller';
 import { DoctorService } from '../services/doctor.service';
+import { CachedDoctorService } from '../services/cached-doctor.service';
 import { 
   authenticateToken, 
   requireDoctor, 
@@ -10,10 +11,15 @@ import {
 } from '../middleware/auth.middleware';
 import { Pool } from 'pg';
 
-export const createDoctorRoutes = (pool: Pool): Router => {
+export const createDoctorRoutes = (pool: Pool, enableCache: boolean = true): Router => {
   const router = Router();
-  const doctorService = new DoctorService(pool);
+  const doctorService = enableCache ? new CachedDoctorService(pool) : new DoctorService(pool);
   const doctorController = new DoctorController(doctorService);
+
+  // Initialize cache if enabled
+  if (enableCache && doctorService instanceof CachedDoctorService) {
+    doctorService.initializeCache().catch(console.error);
+  }
 
   // Public routes
   router.get('/search', optionalAuth, doctorController.searchDoctors);

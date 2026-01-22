@@ -4,6 +4,8 @@ import { AvailabilitySlot, Consultation, BookingRequest } from '@amrutam/types';
 export interface CreateBookingRequest extends BookingRequest {
   scheduledAt: Date;
   notes?: string;
+  consultationFee?: number; // For saga pattern
+  useDistributedTransaction?: boolean; // Flag to use saga pattern
   // Event context fields
   sessionId?: string;
   ipAddress?: string;

@@ -26,6 +26,8 @@ const dbConfig: DatabaseConfig = {
   }
 };
 
+const ENABLE_CACHE = process.env.ENABLE_CACHE !== 'false';
+
 async function startServer() {
   try {
     console.log('🚀 Starting Amrutam Booking Service...');
@@ -38,13 +40,13 @@ async function startServer() {
     };
 
     // Initialize the application
-    const app = new BookingApp(dbConfig, eventBusConfig);
+    const app = new BookingApp(dbConfig, eventBusConfig, { enableCache: ENABLE_CACHE });
     const db = app.getDatabaseConnection();
 
-    // Initialize event bus connection
-    console.log('🔗 Connecting to event bus...');
+    // Initialize event bus connection and cache
+    console.log('🔗 Connecting to event bus and initializing cache...');
     await app.initialize();
-    console.log('✅ Event bus connected');
+    console.log('✅ Event bus connected and cache initialized');
 
     // Run database migrations
     console.log('📦 Running database migrations...');
@@ -57,6 +59,7 @@ async function startServer() {
       console.log(`🎯 Booking Service is running on port ${PORT}`);
       console.log(`📚 API Documentation: http://localhost:${PORT}/api/v1/docs`);
       console.log(`🏥 Health Check: http://localhost:${PORT}/health`);
+      console.log(`💾 Cache enabled: ${ENABLE_CACHE}`);
       console.log('🔥 Service is ready to accept requests!');
     });
 

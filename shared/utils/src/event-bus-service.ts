@@ -83,6 +83,33 @@ export class EventBusService {
     return this.publishEvent('notification', eventType, aggregateId, 'notification', data, options);
   }
 
+  async publishConsultationEvent(
+    eventType: string,
+    aggregateId: string,
+    data: any,
+    options: PublishOptions = {}
+  ): Promise<string> {
+    return this.publishEvent('consultation', eventType, aggregateId, 'consultation', data, options);
+  }
+
+  async publishPrescriptionEvent(
+    eventType: string,
+    aggregateId: string,
+    data: any,
+    options: PublishOptions = {}
+  ): Promise<string> {
+    return this.publishEvent('prescription', eventType, aggregateId, 'prescription', data, options);
+  }
+
+  async publishBillingEvent(
+    eventType: string,
+    aggregateId: string,
+    data: any,
+    options: PublishOptions = {}
+  ): Promise<string> {
+    return this.publishEvent('billing', eventType, aggregateId, 'billing', data, options);
+  }
+
   private async publishEvent(
     streamName: string,
     eventType: string,

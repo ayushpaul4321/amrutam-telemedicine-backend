@@ -1,0 +1,191 @@
+groups:
+  - name: amrutam-telemedicine-alerts
+    rules:
+      # HTTP Error Rate Alerts
+      - alert: HighHTTPErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status_code=~"4..|5.."}[5m])) by (service) /
+            sum(rate(http_requests_total[5m])) by (service)
+          ) * 100 > 5
+        for: 2m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High HTTP error rate detected"
+          description: "Service {{ $labels.service }} has an error rate of {{ $value }}% which is above the 5% threshold"
+
+      - alert: CriticalHTTPErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status_code=~"5.."}[5m])) by (service) /
+            sum(rate(http_requests_total[5m])) by (service)
+          ) * 100 > 10
+        for: 1m
+        labels:
+          severity: critical
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "Critical HTTP error rate detected"
+          description: "Service {{ $labels.service }} has a 5xx error rate of {{ $value }}% which is above the 10% threshold"
+
+      # Latency Alerts
+      - alert: HighReadLatency
+        expr: |
+          histogram_quantile(0.95, 
+            sum(rate(http_request_duration_seconds_bucket{method="GET"}[5m])) by (le, service)
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High read latency detected"
+          description: "Service {{ $labels.service }} has P95 read latency of {{ $value }}s which exceeds 200ms SLA"
+
+      - alert: HighWriteLatency
+        expr: |
+          histogram_quantile(0.95, 
+            sum(rate(http_request_duration_seconds_bucket{method=~"POST|PUT|PATCH|DELETE"}[5m])) by (le, service)
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High write latency detected"
+          description: "Service {{ $labels.service }} has P95 write latency of {{ $value }}s which exceeds 500ms SLA"
+
+      # Database Alerts
+      - alert: HighDatabaseErrorRate
+        expr: |
+          (
+            sum(rate(database_operations_total{status="error"}[5m])) by (service) /
+            sum(rate(database_operations_total[5m])) by (service)
+          ) * 100 > 1
+        for: 2m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High database error rate detected"
+          description: "Service {{ $labels.service }} has a database error rate of {{ $value }}% which is above the 1% threshold"
+
+      - alert: HighDatabaseLatency
+        expr: |
+          histogram_quantile(0.95, 
+            sum(rate(database_operation_duration_seconds_bucket[5m])) by (le, service)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High database latency detected"
+          description: "Service {{ $labels.service }} has P95 database latency of {{ $value }}s which is above 1s threshold"
+
+      # Cache Alerts
+      - alert: LowCacheHitRate
+        expr: |
+          (
+            sum(rate(cache_operations_total{operation="hit"}[5m])) by (service) /
+            sum(rate(cache_operations_total{operation=~"hit|miss"}[5m])) by (service)
+          ) * 100 < 70
+        for: 10m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "Low cache hit rate detected"
+          description: "Service {{ $labels.service }} has a cache hit rate of {{ $value }}% which is below the 70% threshold"
+
+      # Resource Usage Alerts
+      - alert: HighMemoryUsage
+        expr: |
+          (
+            process_resident_memory_bytes / 
+            (process_resident_memory_bytes + process_virtual_memory_bytes)
+          ) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High memory usage detected"
+          description: "Service {{ $labels.service }} is using {{ $value }}% of available memory"
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total[5m]) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "High CPU usage detected"
+          description: "Service {{ $labels.service }} is using {{ $value }}% CPU"
+
+      # Service Health Alerts
+      - alert: ServiceDown
+        expr: service_health == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "Service is down"
+          description: "Service {{ $labels.service }} is reporting as unhealthy"
+
+      - alert: SLAViolation
+        expr: sla_compliance < 0.95
+        for: 5m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "SLA compliance violation"
+          description: "Service {{ $labels.service }} SLA compliance is {{ $value }} which is below 95%"
+
+      # Business Logic Alerts
+      - alert: BookingFailureSpike
+        expr: |
+          increase(business_metrics_total{metric_type="booking_failed"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: "booking-service"
+        annotations:
+          summary: "Booking failure spike detected"
+          description: "{{ $value }} booking failures in the last 5 minutes"
+
+      - alert: AuthenticationFailureSpike
+        expr: |
+          increase(business_metrics_total{metric_type="auth_failed"}[5m]) > 20
+        for: 2m
+        labels:
+          severity: warning
+          service: "auth-service"
+        annotations:
+          summary: "Authentication failure spike detected"
+          description: "{{ $value }} authentication failures in the last 5 minutes - possible attack"
+
+      # Connection Pool Alerts
+      - alert: DatabaseConnectionPoolExhaustion
+        expr: active_connections{type="database"} / 20 > 0.9
+        for: 2m
+        labels:
+          severity: critical
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "Database connection pool near exhaustion"
+          description: "Service {{ $labels.service }} is using {{ $value }} of available database connections"
+
+      - alert: RedisConnectionPoolExhaustion
+        expr: active_connections{type="redis"} / 10 > 0.9
+        for: 2m
+        labels:
+          severity: warning
+          service: "{{ $labels.service }}"
+        annotations:
+          summary: "Redis connection pool near exhaustion"
+          description: "Service {{ $labels.service }} is using {{ $value }} of available Redis connections"

@@ -4,6 +4,7 @@ import { DatabaseConnection, EventBus, EventBusService } from '@amrutam/utils';
 import { EncryptionService } from './services/encryption.service';
 import { AuditRepository } from './repositories/audit.repository';
 import { AuditEventsConsumer } from './consumers/audit-events.consumer';
+import { createAuditApp } from './app';
 
 // Load environment variables
 dotenv.config();
@@ -27,10 +28,15 @@ async function startAuditService() {
     logger.info('Starting Audit Service...');
 
     // Initialize database connection
-    const db = new DatabaseConnection(
-      process.env.DATABASE_URL || 'postgresql://postgres:password@localhost:5432/amrutam_telemedicine'
-    );
-    await db.connect();
+    const db = DatabaseConnection.getInstance({
+      host: process.env.DB_HOST || 'localhost',
+      port: parseInt(process.env.DB_PORT || '5432'),
+      database: process.env.DB_NAME || 'amrutam_telemedicine',
+      username: process.env.DB_USER || 'postgres',
+      password: process.env.DB_PASSWORD || 'password',
+      ssl: process.env.DB_SSL === 'true'
+    });
+    // Database connection is established automatically
 
     // Initialize encryption service
     const encryptionService = new EncryptionService(
@@ -65,6 +71,14 @@ async function startAuditService() {
     // Start consuming events
     await eventBus.startConsumers();
 
+    // Create and start HTTP server
+    const app = createAuditApp(db, encryptionService, logger);
+    const port = process.env.PORT || 3005;
+    
+    const server = app.listen(port, () => {
+      logger.info(`Audit Service HTTP server listening on port ${port}`);
+    });
+
     logger.info('Audit Service started successfully');
 
     // Graceful shutdown
@@ -72,10 +86,11 @@ async function startAuditService() {
       logger.info(`Received ${signal}, shutting down gracefully...`);
       
       try {
+        server.close();
         await eventBusService.stopMonitoring();
         await eventBus.stopConsumers();
         await eventBus.disconnect();
-        await db.disconnect();
+        await db.close();
         logger.info('Audit Service shut down successfully');
         process.exit(0);
       } catch (error) {

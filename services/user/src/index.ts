@@ -1,12 +1,13 @@
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
-import { ConfigHelper } from '@amrutam/utils';
+import { ConfigHelper, initializeCache } from '@amrutam/utils';
 import { createApp } from './app';
 
 // Load environment variables
 dotenv.config();
 
 const PORT = process.env.PORT || 3002;
+const ENABLE_CACHE = process.env.ENABLE_CACHE !== 'false';
 
 async function startServer() {
   try {
@@ -19,13 +20,24 @@ async function startServer() {
     console.log('✅ Database connected successfully');
     client.release();
 
+    // Initialize cache if enabled
+    if (ENABLE_CACHE) {
+      try {
+        await initializeCache({ prefix: 'user' });
+        console.log('✅ Cache initialized successfully');
+      } catch (error) {
+        console.warn('⚠️  Cache initialization failed, continuing without cache:', error);
+      }
+    }
+
     // Create and start the Express app
-    const app = createApp(pool);
+    const app = createApp(pool, { enableCache: ENABLE_CACHE });
 
     const server = app.listen(PORT, () => {
       console.log(`🚀 User Service running on port ${PORT}`);
       console.log(`📊 Health check: http://localhost:${PORT}/health`);
       console.log(`🔗 API Base URL: http://localhost:${PORT}/api`);
+      console.log(`💾 Cache enabled: ${ENABLE_CACHE}`);
     });
 
     // Graceful shutdown

@@ -29,6 +29,9 @@ export declare class EventBusService {
     publishUserEvent(eventType: string, aggregateId: string, data: any, options?: PublishOptions): Promise<string>;
     publishAuditEvent(eventType: string, aggregateId: string, data: any, options?: PublishOptions): Promise<string>;
     publishNotificationEvent(eventType: string, aggregateId: string, data: any, options?: PublishOptions): Promise<string>;
+    publishConsultationEvent(eventType: string, aggregateId: string, data: any, options?: PublishOptions): Promise<string>;
+    publishPrescriptionEvent(eventType: string, aggregateId: string, data: any, options?: PublishOptions): Promise<string>;
+    publishBillingEvent(eventType: string, aggregateId: string, data: any, options?: PublishOptions): Promise<string>;
     private publishEvent;
     createEventContext(parentContext?: Partial<EventContext>, additionalContext?: Partial<EventContext>): Promise<EventContext>;
     enrichEventWithContext(event: EventMessage, additionalContext?: Partial<EventContext>): Promise<EventContext>;

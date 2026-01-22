@@ -32,6 +32,15 @@ class EventBusService {
     async publishNotificationEvent(eventType, aggregateId, data, options = {}) {
         return this.publishEvent('notification', eventType, aggregateId, 'notification', data, options);
     }
+    async publishConsultationEvent(eventType, aggregateId, data, options = {}) {
+        return this.publishEvent('consultation', eventType, aggregateId, 'consultation', data, options);
+    }
+    async publishPrescriptionEvent(eventType, aggregateId, data, options = {}) {
+        return this.publishEvent('prescription', eventType, aggregateId, 'prescription', data, options);
+    }
+    async publishBillingEvent(eventType, aggregateId, data, options = {}) {
+        return this.publishEvent('billing', eventType, aggregateId, 'billing', data, options);
+    }
     async publishEvent(streamName, eventType, aggregateId, aggregateType, data, options = {}) {
         const context = options.context || {};
         const metadata = {

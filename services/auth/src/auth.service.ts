@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import { v4 as uuidv4 } from 'uuid';
 import { DatabaseConnection } from '@amrutam/utils';
 import { User, JwtPayload } from '@amrutam/types';
-import { ValidationHelper } from '@amrutam/utils';
+import { ValidationHelper, trackBusinessMetric, trackDatabaseOperation, createSpan } from '@amrutam/utils';
 import {
   AuthRequest,
   RegisterRequest,
@@ -31,99 +31,122 @@ export class AuthService {
    * Validates: Requirements 1.1
    */
   async register(request: RegisterRequest): Promise<AuthResponse> {
-    // Validate input
-    const validation = ValidationHelper.validateUserRegistration(request);
-    if (validation.error) {
-      throw new Error(`Validation failed: ${validation.error}`);
-    }
+    return createSpan('auth.register', async (span) => {
+      span.setAttributes({
+        'user.email': request.email,
+        'user.role': request.role
+      });
 
-    // Check if user already exists
-    const existingUser = await this.findUserByEmail(request.email);
-    if (existingUser) {
-      throw new Error('User already exists with this email');
-    }
-
-    // Hash password with bcrypt
-    const passwordHash = await bcrypt.hash(request.password, this.config.bcryptRounds);
-    
-    // Create user record
-    const userId = uuidv4();
-    const now = new Date();
-    
-    const user: UserWithPassword = {
-      id: userId,
-      email: request.email,
-      role: request.role,
-      mfaEnabled: request.role === 'DOCTOR', // MFA required for doctors
-      passwordHash,
-      firstName: request.firstName,
-      lastName: request.lastName,
-      createdAt: now,
-      updatedAt: now
-    };
-
-    // Insert user into database
-    await this.db.transaction(async (client) => {
-      const insertUserQuery = `
-        INSERT INTO users (id, email, role, mfa_enabled, password_hash, first_name, last_name, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      `;
-      
-      await client.query(insertUserQuery, [
-        user.id,
-        user.email,
-        user.role,
-        user.mfaEnabled,
-        user.passwordHash,
-        user.firstName,
-        user.lastName,
-        user.createdAt,
-        user.updatedAt
-      ]);
-
-      // If doctor, set up MFA
-      if (user.role === 'DOCTOR') {
-        const mfaSetup = await this.setupMfa(user.id);
-        user.mfaSecret = mfaSetup.secret;
-        user.mfaBackupCodes = mfaSetup.backupCodes;
-
-        // Update user with MFA secret
-        const updateMfaQuery = `
-          UPDATE users SET mfa_secret = $1, mfa_backup_codes = $2 WHERE id = $3
-        `;
-        await client.query(updateMfaQuery, [
-          mfaSetup.secret,
-          JSON.stringify(mfaSetup.backupCodes),
-          user.id
-        ]);
+      // Validate input
+      const validation = ValidationHelper.validateUserRegistration(request);
+      if (validation.error) {
+        trackBusinessMetric('registration_failed', 'auth-service');
+        throw new Error(`Validation failed: ${validation.error}`);
       }
+
+      // Check if user already exists
+      const existingUser = await trackDatabaseOperation(
+        'SELECT',
+        'users',
+        'auth-service',
+        () => this.findUserByEmail(request.email)
+      );
+      
+      if (existingUser) {
+        trackBusinessMetric('registration_failed', 'auth-service');
+        throw new Error('User already exists with this email');
+      }
+
+      // Hash password with bcrypt
+      const passwordHash = await bcrypt.hash(request.password, this.config.bcryptRounds);
+      
+      // Create user record
+      const userId = uuidv4();
+      const now = new Date();
+      
+      const user: UserWithPassword = {
+        id: userId,
+        email: request.email,
+        role: request.role,
+        mfaEnabled: request.role === 'DOCTOR', // MFA required for doctors
+        passwordHash,
+        firstName: request.firstName,
+        lastName: request.lastName,
+        createdAt: now,
+        updatedAt: now
+      };
+
+      // Insert user into database
+      await trackDatabaseOperation(
+        'INSERT',
+        'users',
+        'auth-service',
+        () => this.db.transaction(async (client) => {
+          const insertUserQuery = `
+            INSERT INTO users (id, email, role, mfa_enabled, password_hash, first_name, last_name, created_at, updated_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          `;
+          
+          await client.query(insertUserQuery, [
+            user.id,
+            user.email,
+            user.role,
+            user.mfaEnabled,
+            user.passwordHash,
+            user.firstName,
+            user.lastName,
+            user.createdAt,
+            user.updatedAt
+          ]);
+
+          // If doctor, set up MFA
+          if (user.role === 'DOCTOR') {
+            const mfaSetup = await this.setupMfa(user.id);
+            user.mfaSecret = mfaSetup.secret;
+            user.mfaBackupCodes = mfaSetup.backupCodes;
+
+            // Update user with MFA secret
+            const updateMfaQuery = `
+              UPDATE users SET mfa_secret = $1, mfa_backup_codes = $2 WHERE id = $3
+            `;
+            await client.query(updateMfaQuery, [
+              mfaSetup.secret,
+              JSON.stringify(mfaSetup.backupCodes),
+              user.id
+            ]);
+          }
+        })
+      );
+
+      // Generate tokens
+      const tokens = await this.generateTokens(user);
+
+      // Track successful registration
+      trackBusinessMetric('registration_success', 'auth-service');
+
+      // Prepare response
+      const response: AuthResponse = {
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+          mfaEnabled: user.mfaEnabled,
+          createdAt: user.createdAt
+        },
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken
+      };
+
+      // Include MFA setup for doctors
+      if (user.role === 'DOCTOR' && user.mfaSecret) {
+        const qrCode = await this.generateMfaQrCode(user.email, user.mfaSecret);
+        response.mfaRequired = true;
+        response.mfaSecret = user.mfaSecret;
+        response.mfaQrCode = qrCode;
+      }
+
+      return response;
     });
-
-    // Generate tokens
-    const tokens = await this.generateTokens(user);
-
-    // Prepare response
-    const response: AuthResponse = {
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        mfaEnabled: user.mfaEnabled,
-        createdAt: user.createdAt
-      },
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken
-    };
-
-    // Include MFA setup for doctors
-    if (user.role === 'DOCTOR' && user.mfaSecret) {
-      const qrCode = await this.generateMfaQrCode(user.email, user.mfaSecret);
-      response.mfaRequired = true;
-      response.mfaSecret = user.mfaSecret;
-      response.mfaQrCode = qrCode;
-    }
-
-    return response;
   }
 
   /**
@@ -131,20 +154,53 @@ export class AuthService {
    * Validates: Requirements 1.2
    */
   async login(request: AuthRequest): Promise<AuthResponse> {
-    // Find user by email
-    const user = await this.findUserByEmail(request.email);
-    if (!user) {
-      throw new Error('Invalid credentials');
-    }
+    return createSpan('auth.login', async (span) => {
+      span.setAttributes({
+        'user.email': request.email
+      });
 
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(request.password, user.passwordHash);
-    if (!isPasswordValid) {
-      throw new Error('Invalid credentials');
-    }
+      // Find user by email
+      const user = await trackDatabaseOperation(
+        'SELECT',
+        'users',
+        'auth-service',
+        () => this.findUserByEmail(request.email)
+      );
+      
+      if (!user) {
+        trackBusinessMetric('auth_failed', 'auth-service');
+        throw new Error('Invalid credentials');
+      }
 
-    // Check if MFA is required for doctors
-    if (user.role === 'DOCTOR' && user.mfaEnabled) {
+      // Verify password
+      const isPasswordValid = await bcrypt.compare(request.password, user.passwordHash);
+      if (!isPasswordValid) {
+        trackBusinessMetric('auth_failed', 'auth-service');
+        throw new Error('Invalid credentials');
+      }
+
+      // Check if MFA is required for doctors
+      if (user.role === 'DOCTOR' && user.mfaEnabled) {
+        trackBusinessMetric('mfa_required', 'auth-service');
+        return {
+          user: {
+            id: user.id,
+            email: user.email,
+            role: user.role,
+            mfaEnabled: user.mfaEnabled,
+            createdAt: user.createdAt
+          },
+          accessToken: '',
+          refreshToken: '',
+          mfaRequired: true
+        };
+      }
+
+      // Generate tokens
+      const tokens = await this.generateTokens(user);
+      
+      trackBusinessMetric('auth_success', 'auth-service');
+
       return {
         user: {
           id: user.id,
@@ -153,26 +209,10 @@ export class AuthService {
           mfaEnabled: user.mfaEnabled,
           createdAt: user.createdAt
         },
-        accessToken: '',
-        refreshToken: '',
-        mfaRequired: true
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken
       };
-    }
-
-    // Generate tokens
-    const tokens = await this.generateTokens(user);
-
-    return {
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        mfaEnabled: user.mfaEnabled,
-        createdAt: user.createdAt
-      },
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken
-    };
+    });
   }
 
   /**

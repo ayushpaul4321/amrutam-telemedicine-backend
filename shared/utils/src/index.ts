@@ -5,6 +5,14 @@ export * from './migrations';
 export * from './event-bus';
 export * from './event-bus-manager';
 export * from './event-bus-service';
+export * from './cache';
+export * from './observability';
+export * from './circuit-breaker';
+export * from './retry';
+export * from './graceful-shutdown';
+export * from './health-check';
+export * from './saga';
+export * from './resilience';
 
 // Utility functions
 export { v4 as uuid } from 'uuid';

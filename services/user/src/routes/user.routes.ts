@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { UserController } from '../controllers/user.controller';
 import { UserService } from '../services/user.service';
+import { CachedUserService } from '../services/cached-user.service';
 import { 
   authenticateToken, 
   requireAdmin, 
@@ -9,10 +10,15 @@ import {
 } from '../middleware/auth.middleware';
 import { Pool } from 'pg';
 
-export const createUserRoutes = (pool: Pool): Router => {
+export const createUserRoutes = (pool: Pool, enableCache: boolean = true): Router => {
   const router = Router();
-  const userService = new UserService(pool);
+  const userService = enableCache ? new CachedUserService(pool) : new UserService(pool);
   const userController = new UserController(userService);
+
+  // Initialize cache if enabled
+  if (enableCache && userService instanceof CachedUserService) {
+    userService.initializeCache().catch(console.error);
+  }
 
   // Public routes
   router.post('/', userController.createUser);

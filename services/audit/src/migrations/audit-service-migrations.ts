@@ -3,10 +3,10 @@ import { DatabaseConnection } from '@amrutam/utils';
 export async function runAuditServiceMigrations(db: DatabaseConnection): Promise<void> {
   console.log('Running audit service migrations...');
 
-  // Create audit_logs table
+  // Create audit_logs table with partitioning
   await db.query(`
     CREATE TABLE IF NOT EXISTS audit_logs (
-      id UUID PRIMARY KEY,
+      id UUID NOT NULL,
       actor_id VARCHAR(255) NOT NULL,
       action VARCHAR(100) NOT NULL,
       resource VARCHAR(100) NOT NULL,
@@ -23,8 +23,9 @@ export async function runAuditServiceMigrations(db: DatabaseConnection): Promise
       correlation_id VARCHAR(255) NOT NULL,
       event_id VARCHAR(255),
       encrypted BOOLEAN DEFAULT true,
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    )
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
+      PRIMARY KEY (id, created_at)
+    ) PARTITION BY RANGE (created_at)
   `);
 
   // Create indexes for performance
@@ -65,127 +66,41 @@ export async function runAuditServiceMigrations(db: DatabaseConnection): Promise
     CREATE INDEX IF NOT EXISTS idx_audit_logs_resource_created ON audit_logs(resource, created_at);
   `);
 
-  // Create partitioning for large datasets (monthly partitions)
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m01 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-01-01') TO ('2024-02-01');
-  `);
+  // Create monthly partitions for 2024
+  const partitions = [
+    { name: 'audit_logs_y2024m01', start: '2024-01-01', end: '2024-02-01' },
+    { name: 'audit_logs_y2024m02', start: '2024-02-01', end: '2024-03-01' },
+    { name: 'audit_logs_y2024m03', start: '2024-03-01', end: '2024-04-01' },
+    { name: 'audit_logs_y2024m04', start: '2024-04-01', end: '2024-05-01' },
+    { name: 'audit_logs_y2024m05', start: '2024-05-01', end: '2024-06-01' },
+    { name: 'audit_logs_y2024m06', start: '2024-06-01', end: '2024-07-01' },
+    { name: 'audit_logs_y2024m07', start: '2024-07-01', end: '2024-08-01' },
+    { name: 'audit_logs_y2024m08', start: '2024-08-01', end: '2024-09-01' },
+    { name: 'audit_logs_y2024m09', start: '2024-09-01', end: '2024-10-01' },
+    { name: 'audit_logs_y2024m10', start: '2024-10-01', end: '2024-11-01' },
+    { name: 'audit_logs_y2024m11', start: '2024-11-01', end: '2024-12-01' },
+    { name: 'audit_logs_y2024m12', start: '2024-12-01', end: '2025-01-01' },
+    // 2025 partitions
+    { name: 'audit_logs_y2025m01', start: '2025-01-01', end: '2025-02-01' },
+    { name: 'audit_logs_y2025m02', start: '2025-02-01', end: '2025-03-01' },
+    { name: 'audit_logs_y2025m03', start: '2025-03-01', end: '2025-04-01' },
+    { name: 'audit_logs_y2025m04', start: '2025-04-01', end: '2025-05-01' },
+    { name: 'audit_logs_y2025m05', start: '2025-05-01', end: '2025-06-01' },
+    { name: 'audit_logs_y2025m06', start: '2025-06-01', end: '2025-07-01' },
+    { name: 'audit_logs_y2025m07', start: '2025-07-01', end: '2025-08-01' },
+    { name: 'audit_logs_y2025m08', start: '2025-08-01', end: '2025-09-01' },
+    { name: 'audit_logs_y2025m09', start: '2025-09-01', end: '2025-10-01' },
+    { name: 'audit_logs_y2025m10', start: '2025-10-01', end: '2025-11-01' },
+    { name: 'audit_logs_y2025m11', start: '2025-11-01', end: '2025-12-01' },
+    { name: 'audit_logs_y2025m12', start: '2025-12-01', end: '2026-01-01' },
+  ];
 
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m02 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-02-01') TO ('2024-03-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m03 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-03-01') TO ('2024-04-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m04 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-04-01') TO ('2024-05-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m05 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-05-01') TO ('2024-06-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m06 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-06-01') TO ('2024-07-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m07 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-07-01') TO ('2024-08-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m08 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-08-01') TO ('2024-09-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m09 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-09-01') TO ('2024-10-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m10 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-10-01') TO ('2024-11-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m11 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-11-01') TO ('2024-12-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2024m12 PARTITION OF audit_logs
-    FOR VALUES FROM ('2024-12-01') TO ('2025-01-01');
-  `);
-
-  // Create 2025 partitions
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m01 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-01-01') TO ('2025-02-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m02 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-02-01') TO ('2025-03-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m03 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-03-01') TO ('2025-04-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m04 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-04-01') TO ('2025-05-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m05 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-05-01') TO ('2025-06-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m06 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-06-01') TO ('2025-07-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m07 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-07-01') TO ('2025-08-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m08 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-08-01') TO ('2025-09-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m09 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-09-01') TO ('2025-10-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m10 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-10-01') TO ('2025-11-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m11 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-11-01') TO ('2025-12-01');
-  `);
-
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS audit_logs_y2025m12 PARTITION OF audit_logs
-    FOR VALUES FROM ('2025-12-01') TO ('2026-01-01');
-  `);
+  for (const partition of partitions) {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS ${partition.name} PARTITION OF audit_logs
+      FOR VALUES FROM ('${partition.start}') TO ('${partition.end}')
+    `);
+  }
 
   console.log('Audit service migrations completed successfully');
 }

@@ -1,6 +1,15 @@
 import dotenv from 'dotenv';
-import winston from 'winston';
+import express from 'express';
 import { EventBus, EventBusService } from '@amrutam/utils';
+import { 
+  initializeTracing, 
+  createLogger, 
+  correlationIdMiddleware, 
+  metricsMiddleware,
+  prometheusRegister,
+  updateHealthMetrics,
+  trackBusinessMetric
+} from '@amrutam/utils';
 import { EmailService } from './services/email.service';
 import { TemplateService } from './services/template.service';
 import { NotificationService } from './services/notification.service';
@@ -9,23 +18,22 @@ import { BookingEventsConsumer } from './consumers/booking-events.consumer';
 // Load environment variables
 dotenv.config();
 
-// Configure logger
-const logger = winston.createLogger({
-  level: process.env.LOG_LEVEL || 'info',
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.errors({ stack: true }),
-    winston.format.json()
-  ),
-  transports: [
-    new winston.transports.Console(),
-    new winston.transports.File({ filename: 'logs/notification-service.log' })
-  ]
-});
+// Initialize tracing
+const sdk = initializeTracing('notification-service');
+const logger = createLogger('notification-service');
 
 async function startNotificationService() {
   try {
     logger.info('Starting Notification Service...');
+
+    // Create Express app for health checks and metrics
+    const app = express();
+    
+    // Observability middleware
+    app.use(correlationIdMiddleware());
+    app.use(metricsMiddleware('notification-service'));
+    
+    app.use(express.json());
 
     // Initialize services
     const emailService = new EmailService(
@@ -76,6 +84,58 @@ async function startNotificationService() {
 
     // Start consuming events
     await eventBus.startConsumers();
+
+    // Health check endpoint
+    app.get('/health', async (req, res) => {
+      try {
+        const emailHealthy = await emailService.verifyConnection();
+        const eventBusHealth = await eventBusService.getEventBusHealth();
+        
+        updateHealthMetrics('notification-service', emailHealthy && eventBusHealth.status === 'healthy');
+        
+        res.json({
+          success: true,
+          data: {
+            service: 'notification-service',
+            status: 'healthy',
+            timestamp: new Date().toISOString(),
+            version: process.env.npm_package_version || '1.0.0',
+            checks: {
+              email: emailHealthy ? 'healthy' : 'unhealthy',
+              eventBus: eventBusHealth.status
+            }
+          }
+        });
+      } catch (error) {
+        updateHealthMetrics('notification-service', false);
+        logger.error('Health check failed', { error: error instanceof Error ? error.message : 'Unknown error' });
+        
+        res.status(503).json({
+          success: false,
+          error: {
+            code: 'SERVICE_UNHEALTHY',
+            message: 'Service health check failed'
+          }
+        });
+      }
+    });
+
+    // Metrics endpoint
+    app.get('/metrics', async (req, res) => {
+      try {
+        res.set('Content-Type', prometheusRegister.contentType);
+        res.end(await prometheusRegister.metrics());
+      } catch (error) {
+        logger.error('Error generating metrics', { error: error instanceof Error ? error.message : 'Unknown error' });
+        res.status(500).end();
+      }
+    });
+
+    // Start HTTP server for health checks
+    const port = process.env.PORT || 3006;
+    app.listen(port, () => {
+      logger.info(`Notification Service HTTP server listening on port ${port}`);
+    });
 
     logger.info('Notification Service started successfully');
 
