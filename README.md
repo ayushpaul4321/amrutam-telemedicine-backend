@@ -175,13 +175,94 @@ The platform follows a distributed microservices architecture with event-driven 
 - ✅ **Idempotency Keys**: Safe retry mechanisms
 - ✅ **Optimistic Locking**: Version-controlled slot updates
 
-### **Task 6: Event Bus and Asynchronous Processing** 🆕
+### **Task 6: Event Bus and Asynchronous Processing**
 - ✅ **Redis Streams Event Bus**: Reliable message delivery
 - ✅ **Event Publishing**: Booking confirmations and status updates
 - ✅ **Event Consumers**: Notification and audit logging consumers
 - ✅ **Dead Letter Queue**: Failed message handling and reprocessing
 - ✅ **Event Correlation**: Distributed tracing with correlation IDs
 - ✅ **Monitoring**: Health checks, metrics, and alerting
+
+### **Task 7: Consultation and Prescription Management**
+- ✅ **Consultation Service**: Complete lifecycle management
+- ✅ **Prescription Creation**: Drug interaction checking and validation
+- ✅ **PHI Encryption**: HIPAA-compliant medical data encryption
+- ✅ **Billing Integration**: Event-driven billing triggers
+- ✅ **Medical Records**: Secure storage and retrieval
+
+### **Task 8: Audit Logging and Compliance**
+- ✅ **Immutable Audit Logs**: Tamper-proof compliance logging
+- ✅ **Comprehensive Tracking**: All user actions logged
+- ✅ **AES-256 Encryption**: Encrypted audit log storage
+- ✅ **Monthly Partitioning**: Performance-optimized storage
+- ✅ **Compliance Reporting**: Automated compliance checks
+
+### **Task 9: Caching Layer with Redis**
+- ✅ **Redis Caching**: Doctor availability and user profile caching
+- ✅ **Cache-Aside Pattern**: TTL management and invalidation
+- ✅ **Cache Warming**: Preloaded frequently accessed data
+- ✅ **Performance Monitoring**: Cache hit rates and metrics
+
+### **Task 10: API Gateway and Routing**
+- ✅ **Centralized Gateway**: Single entry point with routing
+- ✅ **JWT Authentication**: Token validation middleware
+- ✅ **Rate Limiting**: Per-user and per-IP protection
+- ✅ **Request Validation**: OpenAPI schema validation
+- ✅ **Security Headers**: CORS and OWASP protection
+
+### **Task 11: Observability and Monitoring**
+- ✅ **Prometheus Metrics**: Comprehensive metrics collection
+- ✅ **Structured Logging**: JSON logs with correlation IDs
+- ✅ **OpenTelemetry Tracing**: Distributed request tracing
+- ✅ **Grafana Dashboards**: Real-time system monitoring
+- ✅ **Alerting**: Performance threshold alerts
+
+### **Task 12: Resilience Patterns**
+- ✅ **Circuit Breakers**: Service-to-service protection
+- ✅ **Retry Logic**: Exponential backoff with jitter
+- ✅ **Connection Pooling**: Database failover support
+- ✅ **Saga Patterns**: Distributed transaction management
+- ✅ **Health Checks**: Graceful shutdown and startup
+
+### **Task 13: Security Controls**
+- ✅ **TLS Encryption**: All service communications encrypted
+- ✅ **AES-256 Encryption**: Sensitive data at rest protection
+- ✅ **RBAC Implementation**: Role-based access control
+- ✅ **Security Event Logging**: Threat detection and monitoring
+- ✅ **OWASP Mitigations**: Top 10 security vulnerabilities addressed
+
+### **Task 14: Backup and Disaster Recovery**
+- ✅ **Automated Backups**: Daily PostgreSQL backups
+- ✅ **WAL Streaming**: Near-real-time recovery capability
+- ✅ **Cross-Region Replication**: Disaster recovery procedures
+- ✅ **RPO/RTO Compliance**: <15min RPO, <1hr RTO targets
+- ✅ **Backup Testing**: Automated restoration validation
+
+### **Task 15: Checkpoint - All Tests Passing**
+- ✅ **Test Suite**: Comprehensive unit and integration tests
+- ✅ **Property-Based Testing**: Fast-check implementation
+- ✅ **Security Testing**: Vulnerability and penetration testing
+- ✅ **Performance Testing**: Load and stress testing
+- ✅ **Compliance Testing**: HIPAA and regulatory validation
+
+### **Task 16: Docker Containerization and Orchestration** 🆕
+- ✅ **Multi-Stage Dockerfiles**: Optimized container builds for all services
+- ✅ **Docker Compose**: Development and production configurations
+- ✅ **Kubernetes Manifests**: Production-ready K8s deployments
+- ✅ **Health Checks**: Container health monitoring and readiness probes
+- ✅ **Istio Service Mesh**: mTLS, traffic management, and observability
+- ✅ **Security Hardening**: Non-root users and restricted contexts
+- ✅ **Auto-Scaling**: HPA and PDB for high availability
+- ✅ **Network Policies**: Security isolation and RBAC
+
+### **Task 17: Infrastructure as Code** 🆕
+- ✅ **Terraform Modules**: Complete AWS infrastructure provisioning
+- ✅ **EKS Cluster**: Managed Kubernetes with auto-scaling
+- ✅ **VPC Configuration**: Multi-AZ networking with security groups
+- ✅ **RDS PostgreSQL**: Multi-AZ database with automated backups
+- ✅ **ElastiCache Redis**: Clustered caching with encryption
+- ✅ **Monitoring Stack**: CloudWatch, Prometheus, and Grafana
+- ✅ **CI/CD Pipeline**: GitHub Actions with automated deployment
 
 ## 🚀 Quick Start
 
@@ -190,8 +271,10 @@ The platform follows a distributed microservices architecture with event-driven 
 - PostgreSQL 15+
 - Redis 7+
 - Docker & Docker Compose
+- Kubernetes cluster (for production)
+- Terraform (for infrastructure)
 
-### Installation
+### Local Development
 
 1. **Clone and install dependencies**:
    ```bash
@@ -208,7 +291,7 @@ The platform follows a distributed microservices architecture with event-driven 
 
 3. **Start infrastructure with Docker**:
    ```bash
-   npm run docker:up
+   make dev  # or npm run docker:up
    ```
 
 4. **Run database migrations**:
@@ -226,13 +309,118 @@ The platform follows a distributed microservices architecture with event-driven 
    npm run dev
    ```
 
+### Docker Deployment
+
+#### Development Environment
+```bash
+# Start development environment with hot reload
+make dev
+
+# View logs
+make logs
+
+# Stop services
+make stop
+```
+
+#### Production Environment
+```bash
+# Build and start production environment
+make prod
+
+# Build Docker images
+make build
+
+# Push to registry
+make push
+```
+
+### Kubernetes Deployment
+
+#### Prerequisites
+- Kubernetes cluster (EKS, GKE, or AKS)
+- kubectl configured
+- Istio service mesh (optional but recommended)
+
+#### Quick Deployment
+```bash
+# Deploy to Kubernetes
+make k8s-deploy
+
+# Validate deployment
+make k8s-validate
+
+# Check status
+make k8s-status
+```
+
+#### Manual Deployment
+```bash
+cd k8s
+
+# Deploy infrastructure
+kubectl apply -f namespace.yaml
+kubectl apply -f configmap.yaml
+kubectl apply -f secrets.yaml
+
+# Deploy databases
+kubectl apply -f postgres.yaml
+kubectl apply -f redis.yaml
+
+# Deploy services
+kubectl apply -f auth-service.yaml
+kubectl apply -f user-service.yaml
+kubectl apply -f booking-service.yaml
+kubectl apply -f consultation-service.yaml
+kubectl apply -f audit-service.yaml
+kubectl apply -f notification-service.yaml
+kubectl apply -f gateway.yaml
+
+# Apply scaling and security
+kubectl apply -f hpa.yaml
+kubectl apply -f pdb.yaml
+kubectl apply -f network-policies.yaml
+
+# Deploy Istio configuration (if using Istio)
+kubectl apply -f istio/
+```
+
+### Infrastructure Provisioning
+
+#### AWS Infrastructure with Terraform
+```bash
+cd terraform
+
+# Initialize Terraform
+terraform init
+
+# Plan deployment
+terraform plan -var-file="environments/dev/terraform.tfvars"
+
+# Apply infrastructure
+terraform apply -var-file="environments/dev/terraform.tfvars"
+
+# Or use the deployment script
+./scripts/deploy.sh dev
+```
+
 ### Service URLs
+- **API Gateway**: http://localhost:3000 (Production entry point)
 - **Auth Service**: http://localhost:3001
-- **Booking Service**: http://localhost:3002  
-- **User Service**: http://localhost:3003
+- **User Service**: http://localhost:3002
+- **Booking Service**: http://localhost:3003
+- **Consultation Service**: http://localhost:3004
+- **Audit Service**: http://localhost:3005
+- **Notification Service**: http://localhost:3006
 - **Health Checks**: `GET /{service}/health`
 - **API Documentation**: `GET /{service}/api/v1/docs`
-- **Metrics**: `GET /{service}/metrics` (Event bus metrics)
+- **Metrics**: `GET /{service}/metrics`
+
+### Monitoring URLs
+- **Grafana**: http://localhost:3000 (admin/admin)
+- **Prometheus**: http://localhost:9090
+- **Jaeger**: http://localhost:16686
+- **AlertManager**: http://localhost:9093
 
 ## 🎯 Event-Driven Architecture
 
@@ -341,25 +529,47 @@ npm run dev                 # Start all services in dev mode
 npm run build              # Build all services
 npm run clean              # Clean build artifacts
 
+# Docker Development
+make dev                   # Start development environment
+make prod                  # Start production environment
+make build                 # Build all Docker images
+make push                  # Push images to registry
+make logs                  # View container logs
+make stop                  # Stop all services
+
+# Kubernetes
+make k8s-deploy           # Deploy to Kubernetes
+make k8s-validate         # Validate deployment
+make k8s-status           # Check deployment status
+make k8s-logs             # View pod logs
+make k8s-clean            # Clean up resources
+
 # Database
 npm run migrate up         # Run migrations
 npm run migrate down <id>  # Rollback migration
 npm run migrate status     # Check migration status
 
-# Docker
-npm run docker:up          # Start PostgreSQL & Redis
-npm run docker:down        # Stop containers
-npm run docker:logs        # View container logs
-
 # Testing
 npm test                   # Run all tests
 npm run test:watch        # Watch mode
 npm run test:coverage     # Coverage report
+make test                 # Run tests via Makefile
 
 # Code Quality
 npm run lint              # ESLint
 npm run lint:fix          # Auto-fix linting issues
 npm run format            # Prettier formatting
+make lint                 # Lint via Makefile
+
+# Infrastructure
+cd terraform && terraform plan    # Plan infrastructure
+cd terraform && terraform apply   # Deploy infrastructure
+./terraform/scripts/deploy.sh dev # Deploy to dev environment
+
+# Monitoring
+make monitor-dev          # Open monitoring dashboards
+make security-scan        # Run security scans
+make backup               # Create database backup
 ```
 
 ### Event Bus Demo
@@ -373,45 +583,80 @@ ts-node scripts/event-bus-demo.ts
 ```
 ├── services/
 │   ├── auth/              # Authentication service
-│   ├── booking/           # Booking & availability service
 │   ├── user/              # User management service
+│   ├── booking/           # Booking & availability service
+│   ├── consultation/      # Consultation & prescription service
 │   ├── audit/             # Audit logging service
-│   └── notification/      # Notification service
+│   ├── notification/      # Notification service
+│   └── gateway/           # API Gateway service
 ├── shared/
 │   ├── types/             # TypeScript definitions
 │   └── utils/             # Common utilities & event bus
+├── k8s/                   # Kubernetes manifests
+│   ├── istio/             # Istio service mesh configuration
+│   ├── *.yaml             # Service deployments and configs
+│   ├── deploy.sh          # Automated deployment script
+│   └── validate-deployment.sh # Deployment validation
+├── terraform/             # Infrastructure as Code
+│   ├── modules/           # Reusable Terraform modules
+│   ├── environments/      # Environment-specific configs
+│   └── scripts/           # Deployment automation
+├── docker/
+│   ├── docker-compose.yml # Production stack
+│   ├── docker-compose.override.yml # Development overrides
+│   ├── docker-compose.prod.yml # Production overrides
+│   └── postgres/          # Database initialization
+├── monitoring/            # Monitoring configurations
+│   ├── grafana/           # Grafana dashboards
+│   ├── prometheus/        # Prometheus configs and alerts
+│   └── alertmanager/      # Alert routing configuration
 ├── scripts/
 │   ├── migrate.ts         # Database migration CLI
-│   └── event-bus-demo.ts  # Event bus demonstration
-├── docker/
-│   ├── docker-compose.yml # Local development stack
-│   └── postgres/          # Database initialization
+│   ├── event-bus-demo.ts  # Event bus demonstration
+│   ├── backup-manager.ts  # Backup automation
+│   └── setup-observability.ts # Monitoring setup
 ├── docs/
-│   └── event-bus-implementation.md  # Event bus documentation
-└── .kiro/                 # Kiro IDE specifications (not in git)
+│   ├── event-bus-implementation.md
+│   ├── security-implementation.md
+│   ├── backup-disaster-recovery.md
+│   └── observability-implementation.md
+├── .github/
+│   └── workflows/         # CI/CD pipelines
+├── Makefile              # Development and deployment commands
+└── .kiro/                # Kiro IDE specifications (not in git)
 ```
 
 ## 🔐 Security Features
 
-- **JWT Authentication**: Secure token-based auth
-- **Multi-Factor Authentication**: TOTP for doctors
-- **Role-Based Access Control**: Fine-grained permissions
-- **Input Validation**: Comprehensive request validation
-- **SQL Injection Prevention**: Parameterized queries
-- **Rate Limiting**: API endpoint protection
+- **JWT Authentication**: Secure token-based auth with refresh tokens
+- **Multi-Factor Authentication**: TOTP for doctors with backup codes
+- **Role-Based Access Control**: Fine-grained permissions and policies
+- **Input Validation**: Comprehensive request validation with Joi/Zod
+- **SQL Injection Prevention**: Parameterized queries and ORM protection
+- **Rate Limiting**: API endpoint protection with Redis-based counters
 - **CORS Configuration**: Cross-origin request security
-- **Helmet.js**: Security headers
-- **Audit Logging**: Complete action audit trail
+- **Security Headers**: Helmet.js with OWASP recommendations
+- **TLS Encryption**: End-to-end encryption for all communications
+- **Container Security**: Non-root users and restricted security contexts
+- **Network Policies**: Kubernetes network segmentation
+- **Secrets Management**: Encrypted secrets with rotation policies
+- **Vulnerability Scanning**: Automated container and dependency scanning
+- **Audit Logging**: Complete action audit trail with tamper protection
 
 ## 🚀 Performance Features
 
-- **Connection Pooling**: Optimized database connections
-- **Redis Caching**: Fast data retrieval
-- **Database Indexing**: Query optimization
-- **Partitioning**: Large table performance
-- **Event-Driven Architecture**: Asynchronous processing
-- **Horizontal Scaling**: Stateless service design
-- **Load Balancing**: Consumer group distribution
+- **Connection Pooling**: Optimized database connections with failover
+- **Redis Caching**: Multi-layer caching with intelligent invalidation
+- **Database Indexing**: Query optimization with composite indexes
+- **Partitioning**: Large table performance with monthly partitions
+- **Event-Driven Architecture**: Asynchronous processing with Redis Streams
+- **Horizontal Scaling**: Stateless service design with auto-scaling
+- **Load Balancing**: Consumer group distribution and health checks
+- **Circuit Breakers**: Service protection with exponential backoff
+- **Container Optimization**: Multi-stage builds and resource limits
+- **CDN Integration**: Static asset delivery optimization
+- **Query Optimization**: Database query performance monitoring
+- **Compression**: Response compression and asset optimization
 
 ## 🏥 Healthcare Compliance
 
@@ -425,15 +670,22 @@ ts-node scripts/event-bus-demo.ts
 ## 🌐 API Documentation
 
 Each service exposes OpenAPI documentation:
+- **API Gateway**: http://localhost:3000/api/v1/docs
 - **Auth Service**: http://localhost:3001/api/v1/docs
-- **Booking Service**: http://localhost:3002/api/v1/docs
-- **User Service**: http://localhost:3003/api/v1/docs
+- **User Service**: http://localhost:3002/api/v1/docs
+- **Booking Service**: http://localhost:3003/api/v1/docs
+- **Consultation Service**: http://localhost:3004/api/v1/docs
+- **Audit Service**: http://localhost:3005/api/v1/docs
+- **Notification Service**: http://localhost:3006/api/v1/docs
 
 ### Example API Calls
 
 ```bash
-# Create a booking
-curl -X POST http://localhost:3002/api/v1/bookings \
+# Health check through API Gateway
+curl http://localhost:3000/health
+
+# Create a booking through Gateway
+curl -X POST http://localhost:3000/api/v1/bookings \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <jwt-token>" \
   -d '{
@@ -443,8 +695,12 @@ curl -X POST http://localhost:3002/api/v1/bookings \
     "idempotencyKey": "booking-unique-key"
   }'
 
-# Get doctor availability
-curl "http://localhost:3002/api/v1/availability/doctors/doctor-123/availability?startDate=2024-01-01&endDate=2024-01-31"
+# Get doctor availability through Gateway
+curl "http://localhost:3000/api/v1/availability/doctors/doctor-123/availability?startDate=2024-01-01&endDate=2024-01-31" \
+  -H "Authorization: Bearer <jwt-token>"
+
+# Direct service call (for development)
+curl "http://localhost:3003/api/v1/availability/doctors/doctor-123/availability?startDate=2024-01-01&endDate=2024-01-31"
 ```
 
 ## 🔄 Event Bus Usage
@@ -498,12 +754,17 @@ await eventBus.subscribe({
 - **Load Balancing**: Built-in consumer group load balancing
 - **Database Read Replicas**: Read scaling support
 - **Redis Clustering**: Event bus scaling
+- **Kubernetes HPA**: Automatic pod scaling based on CPU/memory
+- **Container Orchestration**: Kubernetes with Istio service mesh
+- **Multi-Region Deployment**: Cross-region replication support
 
 ### Performance Targets
 - **Throughput**: 10,000+ events/second
 - **Latency**: <200ms p95 for reads, <500ms for writes
-- **Availability**: 99.95% uptime
+- **Availability**: 99.95% uptime with health checks
 - **Concurrency**: 1000+ concurrent users per service
+- **Scaling**: Auto-scale from 3 to 50+ pods per service
+- **Recovery**: <1 hour RTO, <15 minutes RPO
 
 ## 🛠️ Troubleshooting
 
@@ -512,34 +773,78 @@ await eventBus.subscribe({
 1. **Database Connection Errors**
    ```bash
    # Check PostgreSQL status
-   docker-compose -f docker/docker-compose.yml ps
+   make k8s-status  # For Kubernetes
+   docker-compose -f docker/docker-compose.yml ps  # For Docker
    
    # View database logs
-   docker-compose -f docker/docker-compose.yml logs postgres
+   kubectl logs -l app=postgres -n amrutam-telemedicine  # Kubernetes
+   docker-compose -f docker/docker-compose.yml logs postgres  # Docker
    ```
 
 2. **Redis Connection Issues**
    ```bash
    # Check Redis status
-   docker-compose -f docker/docker-compose.yml logs redis
+   kubectl get pods -l app=redis -n amrutam-telemedicine  # Kubernetes
+   docker-compose -f docker/docker-compose.yml logs redis  # Docker
    
    # Test Redis connection
-   redis-cli ping
+   kubectl exec -it redis-pod -n amrutam-telemedicine -- redis-cli ping
+   redis-cli ping  # Local
    ```
 
-3. **Event Bus Issues**
+3. **Service Discovery Issues**
+   ```bash
+   # Check Kubernetes services
+   kubectl get services -n amrutam-telemedicine
+   kubectl get endpoints -n amrutam-telemedicine
+   
+   # Check Istio configuration
+   istioctl proxy-status
+   istioctl proxy-config cluster gateway-pod -n amrutam-telemedicine
+   ```
+
+4. **Container Issues**
+   ```bash
+   # Check pod status
+   kubectl get pods -n amrutam-telemedicine
+   kubectl describe pod <pod-name> -n amrutam-telemedicine
+   
+   # View container logs
+   kubectl logs <pod-name> -n amrutam-telemedicine -f
+   ```
+
+5. **Event Bus Issues**
    ```bash
    # Check event bus health
-   curl http://localhost:3002/metrics
+   curl http://localhost:3003/metrics
    
    # View dead letter queue
    redis-cli XRANGE events:dead-letter-queue - +
+   
+   # Check consumer groups
+   redis-cli XINFO GROUPS booking
    ```
 
 ### Debug Mode
 ```bash
 # Enable debug logging
 LOG_LEVEL=debug npm run dev
+
+# Kubernetes debug
+kubectl set env deployment/auth-service LOG_LEVEL=debug -n amrutam-telemedicine
+```
+
+### Performance Debugging
+```bash
+# Check resource usage
+kubectl top pods -n amrutam-telemedicine
+kubectl top nodes
+
+# View HPA status
+kubectl get hpa -n amrutam-telemedicine
+
+# Check network policies
+kubectl get networkpolicies -n amrutam-telemedicine
 ```
 
 ## 🤝 Contributing
@@ -574,15 +879,34 @@ Private - Amrutam Healthcare Platform
 
 ## 🎯 Next Steps
 
-The current implementation provides a solid foundation. Future enhancements could include:
+The platform now includes comprehensive Docker containerization, Kubernetes orchestration, and Infrastructure as Code. Current implementation status:
 
-1. **API Gateway**: Centralized routing and rate limiting
-2. **Consultation Service**: Medical consultation lifecycle
-3. **Payment Integration**: Billing and payment processing
-4. **Mobile API**: React Native/Flutter support
-5. **Analytics**: Business intelligence and reporting
-6. **Multi-tenancy**: Support for multiple healthcare providers
-7. **Internationalization**: Multi-language support
-8. **Advanced Monitoring**: APM and distributed tracing
+### ✅ **Completed Features**
+1. **Complete Microservices Architecture** - All 7 services implemented
+2. **Docker Containerization** - Production-ready containers with security
+3. **Kubernetes Orchestration** - Full K8s deployment with Istio service mesh
+4. **Infrastructure as Code** - Terraform modules for AWS deployment
+5. **Comprehensive Security** - OWASP protection, mTLS, and compliance
+6. **Observability Stack** - Prometheus, Grafana, and distributed tracing
+7. **Backup & Disaster Recovery** - Automated backups with cross-region replication
+8. **CI/CD Pipeline** - GitHub Actions with automated testing and deployment
+
+### 🚧 **Future Enhancements**
+1. **Advanced Analytics**: Business intelligence and reporting dashboards
+2. **Multi-tenancy**: Support for multiple healthcare providers
+3. **Mobile SDK**: React Native/Flutter client libraries
+4. **AI Integration**: Clinical decision support and predictive analytics
+5. **Internationalization**: Multi-language and multi-currency support
+6. **Advanced Monitoring**: APM with distributed tracing and anomaly detection
+7. **Edge Computing**: CDN integration and edge caching
+8. **Blockchain Integration**: Immutable medical records and audit trails
+
+### 📚 **Documentation**
+- [Docker & Kubernetes Implementation](DOCKER_KUBERNETES_IMPLEMENTATION.md)
+- [Infrastructure Implementation](INFRASTRUCTURE_IMPLEMENTATION_SUMMARY.md)
+- [Security Implementation](SECURITY_IMPLEMENTATION_SUMMARY.md)
+- [Event Bus Documentation](docs/event-bus-implementation.md)
+- [Backup & Disaster Recovery](docs/backup-disaster-recovery.md)
+- [Observability Implementation](docs/observability-implementation.md)
 
 For detailed event bus documentation, see [docs/event-bus-implementation.md](docs/event-bus-implementation.md).
