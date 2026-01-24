@@ -1,0 +1,113 @@
+apiVersion: networking.istio.io/v1beta1
+kind: Gateway
+metadata:
+  name: amrutam-gateway
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+  - port:
+      number: 80
+      name: http
+      protocol: HTTP
+    hosts:
+    - api.amrutam.com
+    tls:
+      httpsRedirect: true
+  - port:
+      number: 443
+      name: https
+      protocol: HTTPS
+    tls:
+      mode: SIMPLE
+      credentialName: amrutam-tls-cert
+    hosts:
+    - api.amrutam.com
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: amrutam-vs
+  namespace: amrutam-telemedicine
+spec:
+  hosts:
+  - api.amrutam.com
+  gateways:
+  - amrutam-gateway
+  http:
+  - match:
+    - uri:
+        prefix: /auth
+    route:
+    - destination:
+        host: auth-service
+        port:
+          number: 3001
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+  - match:
+    - uri:
+        prefix: /users
+    - uri:
+        prefix: /doctors
+    route:
+    - destination:
+        host: user-service
+        port:
+          number: 3002
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+  - match:
+    - uri:
+        prefix: /bookings
+    - uri:
+        prefix: /availability
+    route:
+    - destination:
+        host: booking-service
+        port:
+          number: 3003
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+  - match:
+    - uri:
+        prefix: /consultations
+    - uri:
+        prefix: /prescriptions
+    route:
+    - destination:
+        host: consultation-service
+        port:
+          number: 3004
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+  - match:
+    - uri:
+        prefix: /audit
+    route:
+    - destination:
+        host: audit-service
+        port:
+          number: 3005
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+  - route:
+    - destination:
+        host: gateway-service
+        port:
+          number: 80
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s

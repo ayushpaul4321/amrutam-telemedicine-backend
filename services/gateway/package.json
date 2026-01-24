@@ -1,0 +1,35 @@
+{
+  "name": "@amrutam/gateway-service",
+  "version": "1.0.0",
+  "description": "API Gateway service for Amrutam Telemedicine Platform",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "clean": "rm -rf dist",
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "dependencies": {
+    "@amrutam/types": "file:../../shared/types",
+    "@amrutam/utils": "file:../../shared/utils",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "helmet": "^7.0.0",
+    "cors": "^2.8.5",
+    "express-rate-limit": "^6.10.0",
+    "joi": "^17.9.2",
+    "uuid": "^9.0.0",
+    "dotenv": "^16.3.1",
+    "winston": "^3.10.0",
+    "node-forge": "^1.3.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.17",
+    "@types/jsonwebtoken": "^9.0.2",
+    "@types/cors": "^2.8.13",
+    "@types/uuid": "^9.0.2",
+    "@types/node-forge": "^1.3.5"
+  }
+}

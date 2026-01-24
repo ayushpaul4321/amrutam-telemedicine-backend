@@ -1,0 +1,56 @@
+FROM node:18-alpine
+
+# Install PostgreSQL client tools and other dependencies
+RUN apk add --no-cache \
+    postgresql-client \
+    curl \
+    gzip \
+    openssl \
+    bash \
+    dcron \
+    && rm -rf /var/cache/apk/*
+
+# Create app directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+COPY shared/utils/package.json ./shared/utils/
+COPY shared/types/package.json ./shared/types/
+
+# Install dependencies
+RUN npm ci --only=production
+
+# Copy source code
+COPY shared/ ./shared/
+COPY scripts/ ./scripts/
+
+# Build TypeScript
+RUN npm run build -w shared/utils
+RUN npm run build -w shared/types
+
+# Create backup directories
+RUN mkdir -p /backups /wal-archive /app/logs
+
+# Create backup user
+RUN addgroup -g 1001 -S backup && \
+    adduser -S -D -H -u 1001 -s /sbin/nologin -G backup backup
+
+# Set permissions
+RUN chown -R backup:backup /backups /wal-archive /app/logs
+
+# Copy backup service script
+COPY docker/backup-service.js ./
+
+# Expose health check port
+EXPOSE 3007
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:3007/health || exit 1
+
+# Switch to backup user
+USER backup
+
+# Start backup service
+CMD ["node", "backup-service.js"]

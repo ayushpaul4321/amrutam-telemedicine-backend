@@ -4,11 +4,15 @@ import {
   ResiliencePatterns 
 } from '../resilience';
 import { CircuitBreakerState } from '../circuit-breaker';
+import { resetGlobalShutdown } from '../graceful-shutdown';
 
 describe('Resilience Manager', () => {
   let resilienceManager: any;
 
   beforeEach(async () => {
+    // Reset global shutdown state for clean test environment
+    resetGlobalShutdown();
+    
     resilienceManager = createResilienceManager({
       serviceName: 'test-service',
       config: DefaultResilienceConfigs.apiService
@@ -194,6 +198,9 @@ describe('Resilience Patterns', () => {
   let resilienceManager: any;
 
   beforeEach(async () => {
+    // Reset global shutdown state for clean test environment
+    resetGlobalShutdown();
+    
     resilienceManager = createResilienceManager({
       serviceName: 'pattern-test-service',
       config: DefaultResilienceConfigs.apiService

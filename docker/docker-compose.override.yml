@@ -1,0 +1,72 @@
+# Docker Compose override for development environment
+# This file extends docker-compose.yml with development-specific configurations
+
+version: '3.8'
+
+services:
+  # Development overrides for services
+  auth-service:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    volumes:
+      - ../services/auth/src:/app/services/auth/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+
+  user-service:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    volumes:
+      - ../services/user/src:/app/services/user/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+
+  booking-service:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    volumes:
+      - ../services/booking/src:/app/services/booking/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+
+  consultation-service:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    volumes:
+      - ../services/consultation/src:/app/services/consultation/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+
+  audit-service:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    volumes:
+      - ../services/audit/src:/app/services/audit/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+
+  notification-service:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    volumes:
+      - ../services/notification/src:/app/services/notification/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+
+  gateway:
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+      - ENABLE_HTTPS=false
+    volumes:
+      - ../services/gateway/src:/app/services/gateway/src:ro
+      - ../shared:/app/shared:ro
+    command: ["npm", "run", "dev"]
+    ports:
+      - "3000:3000"  # Override to expose only HTTP in development

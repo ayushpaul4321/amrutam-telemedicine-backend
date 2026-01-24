@@ -1,0 +1,67 @@
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: default-metrics
+  namespace: amrutam-telemedicine
+spec:
+  metrics:
+  - providers:
+    - name: prometheus
+  - overrides:
+    - match:
+        metric: ALL_METRICS
+      tagOverrides:
+        request_protocol:
+          value: "http"
+    - match:
+        metric: REQUEST_COUNT
+      disabled: false
+    - match:
+        metric: REQUEST_DURATION
+      disabled: false
+    - match:
+        metric: REQUEST_SIZE
+      disabled: false
+    - match:
+        metric: RESPONSE_SIZE
+      disabled: false
+---
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: default-tracing
+  namespace: amrutam-telemedicine
+spec:
+  tracing:
+  - providers:
+    - name: jaeger
+  - customTags:
+      service_name:
+        header:
+          name: "x-service-name"
+      user_id:
+        header:
+          name: "x-user-id"
+      correlation_id:
+        header:
+          name: "x-correlation-id"
+---
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: access-logging
+  namespace: amrutam-telemedicine
+spec:
+  accessLogging:
+  - providers:
+    - name: otel
+  - format:
+      labels:
+        source_app: "%{DOWNSTREAM_LOCAL_ADDRESS}"
+        source_version: "%{DOWNSTREAM_LOCAL_ADDRESS}"
+        destination_app: "%{UPSTREAM_LOCAL_ADDRESS}"
+        destination_version: "%{UPSTREAM_LOCAL_ADDRESS}"
+        request_protocol: "%{PROTOCOL}"
+        response_code: "%{RESPONSE_CODE}"
+        response_flags: "%{RESPONSE_FLAGS}"
+        connection_security_policy: "%{CONNECTION_SECURITY_POLICY}"

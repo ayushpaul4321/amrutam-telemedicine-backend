@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gateway
+  namespace: amrutam-telemedicine
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: auth-service
+  namespace: amrutam-telemedicine
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: user-service
+  namespace: amrutam-telemedicine
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: booking-service
+  namespace: amrutam-telemedicine
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: consultation-service
+  namespace: amrutam-telemedicine
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: audit-service
+  namespace: amrutam-telemedicine
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: notification-service
+  namespace: amrutam-telemedicine
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: amrutam-telemedicine
+  name: service-reader
+rules:
+- apiGroups: [""]
+  resources: ["services", "endpoints"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: service-reader-binding
+  namespace: amrutam-telemedicine
+subjects:
+- kind: ServiceAccount
+  name: gateway
+  namespace: amrutam-telemedicine
+- kind: ServiceAccount
+  name: auth-service
+  namespace: amrutam-telemedicine
+- kind: ServiceAccount
+  name: user-service
+  namespace: amrutam-telemedicine
+- kind: ServiceAccount
+  name: booking-service
+  namespace: amrutam-telemedicine
+- kind: ServiceAccount
+  name: consultation-service
+  namespace: amrutam-telemedicine
+- kind: ServiceAccount
+  name: audit-service
+  namespace: amrutam-telemedicine
+- kind: ServiceAccount
+  name: notification-service
+  namespace: amrutam-telemedicine
+roleRef:
+  kind: Role
+  name: service-reader
+  apiGroup: rbac.authorization.k8s.io

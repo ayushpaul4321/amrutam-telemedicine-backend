@@ -61,7 +61,7 @@ export class CachedUserService extends UserService {
   private generateSearchKey(query: UserSearchQuery): string {
     const keyParts = [
       query.role || 'all',
-      query.searchTerm || 'noterm',
+      query.name || 'noterm',
       query.sortBy || 'createdAt',
       query.sortOrder || 'desc',
       `page-${query.page || 1}`,

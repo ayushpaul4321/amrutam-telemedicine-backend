@@ -164,6 +164,16 @@ export class GracefulShutdown extends EventEmitter {
   public getRegisteredHandlers(): string[] {
     return this.handlers.map(h => h.name);
   }
+
+  // For testing purposes only
+  public reset(): void {
+    if (process.env.NODE_ENV === 'test') {
+      this.isShuttingDown = false;
+      this.shutdownPromise = undefined;
+      this.handlers = [];
+      this.removeAllListeners();
+    }
+  }
 }
 
 // Global graceful shutdown instance
@@ -174,6 +184,13 @@ export function getGlobalShutdown(options?: Partial<ShutdownOptions>): GracefulS
     globalShutdown = new GracefulShutdown(options);
   }
   return globalShutdown;
+}
+
+export function resetGlobalShutdown(): void {
+  if (process.env.NODE_ENV === 'test' && globalShutdown) {
+    globalShutdown.reset();
+    globalShutdown = undefined as any;
+  }
 }
 
 // Common shutdown handlers

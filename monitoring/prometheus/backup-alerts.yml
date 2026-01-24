@@ -1,0 +1,173 @@
+groups:
+  - name: backup_alerts
+    rules:
+      - alert: BackupMissing
+        expr: time() - backup_latest_age_seconds > 86400  # 24 hours
+        for: 5m
+        labels:
+          severity: critical
+          service: backup
+        annotations:
+          summary: "No recent backup found"
+          description: "No backup has been created in the last 24 hours. Latest backup age: {{ $value }}s"
+
+      - alert: BackupFailed
+        expr: increase(backup_failures_total[1h]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: backup
+        annotations:
+          summary: "Backup operation failed"
+          description: "Backup operation has failed {{ $value }} times in the last hour"
+
+      - alert: RPOViolation
+        expr: dr_rpo_compliance == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: disaster-recovery
+        annotations:
+          summary: "RPO compliance violation"
+          description: "Recovery Point Objective (RPO) compliance has been violated"
+
+      - alert: RTOViolation
+        expr: dr_rto_compliance == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: disaster-recovery
+        annotations:
+          summary: "RTO compliance violation"
+          description: "Recovery Time Objective (RTO) compliance has been violated"
+
+      - alert: PrimaryDatabaseDown
+        expr: dr_primary_healthy == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: database
+        annotations:
+          summary: "Primary database is unhealthy"
+          description: "Primary database health check is failing"
+
+      - alert: SecondaryDatabaseDown
+        expr: dr_secondary_healthy == 0
+        for: 5m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "Secondary database is unhealthy"
+          description: "Secondary database health check is failing"
+
+      - alert: FailoverNotReady
+        expr: dr_failover_ready == 0
+        for: 10m
+        labels:
+          severity: warning
+          service: disaster-recovery
+        annotations:
+          summary: "Failover not ready"
+          description: "System is not ready for failover operation"
+
+      - alert: WALArchiveGrowth
+        expr: increase(backup_wal_size_bytes[1h]) > 1073741824  # 1GB
+        for: 0m
+        labels:
+          severity: warning
+          service: backup
+        annotations:
+          summary: "High WAL archive growth"
+          description: "WAL archive has grown by {{ $value | humanizeBytes }} in the last hour"
+
+      - alert: BackupSizeAnomaly
+        expr: |
+          (
+            backup_latest_size_bytes > 
+            avg_over_time(backup_latest_size_bytes[7d]) * 1.5
+          ) or (
+            backup_latest_size_bytes < 
+            avg_over_time(backup_latest_size_bytes[7d]) * 0.5
+          )
+        for: 5m
+        labels:
+          severity: warning
+          service: backup
+        annotations:
+          summary: "Backup size anomaly detected"
+          description: "Latest backup size ({{ $value | humanizeBytes }}) is significantly different from the 7-day average"
+
+      - alert: BackupServiceDown
+        expr: up{job="backup-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: backup
+        annotations:
+          summary: "Backup service is down"
+          description: "Backup service is not responding to health checks"
+
+  - name: database_replication_alerts
+    rules:
+      - alert: ReplicationLag
+        expr: pg_stat_replication_lag_seconds > 300  # 5 minutes
+        for: 2m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "Database replication lag detected"
+          description: "Replication lag is {{ $value }}s, which exceeds the 5-minute threshold"
+
+      - alert: ReplicationBroken
+        expr: pg_stat_replication_active == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: database
+        annotations:
+          summary: "Database replication is broken"
+          description: "No active replication connections detected"
+
+      - alert: WALArchiveFailure
+        expr: increase(pg_stat_archiver_failed_count[1h]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: backup
+        annotations:
+          summary: "WAL archive failure"
+          description: "WAL archiving has failed {{ $value }} times in the last hour"
+
+  - name: disaster_recovery_tests
+    rules:
+      - alert: DRTestOverdue
+        expr: time() - dr_last_test_timestamp > 604800  # 7 days
+        for: 1h
+        labels:
+          severity: warning
+          service: disaster-recovery
+        annotations:
+          summary: "Disaster recovery test overdue"
+          description: "No disaster recovery test has been performed in the last 7 days"
+
+      - alert: DRTestFailed
+        expr: dr_last_test_success == 0
+        for: 0m
+        labels:
+          severity: critical
+          service: disaster-recovery
+        annotations:
+          summary: "Disaster recovery test failed"
+          description: "The last disaster recovery test failed"
+
+      - alert: BackupRestoreTestFailed
+        expr: backup_restore_test_success == 0
+        for: 0m
+        labels:
+          severity: warning
+          service: backup
+        annotations:
+          summary: "Backup restore test failed"
+          description: "The last backup restore test failed"

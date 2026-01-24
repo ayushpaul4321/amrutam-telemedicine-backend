@@ -28,7 +28,25 @@ export async function runAuditServiceMigrations(db: DatabaseConnection): Promise
     ) PARTITION BY RANGE (created_at)
   `);
 
-  // Create indexes for performance
+  // Create security_audit_logs table with partitioning
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS security_audit_logs (
+      id UUID NOT NULL,
+      event_type VARCHAR(50) NOT NULL,
+      severity VARCHAR(20) NOT NULL,
+      user_id UUID,
+      ip_address INET,
+      user_agent TEXT,
+      path VARCHAR(500),
+      method VARCHAR(10),
+      encrypted_details TEXT,
+      correlation_id UUID,
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
+      PRIMARY KEY (id, created_at)
+    ) PARTITION BY RANGE (created_at)
+  `);
+
+  // Create indexes for audit_logs performance
   await db.query(`
     CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_id ON audit_logs(actor_id);
   `);
@@ -66,6 +84,40 @@ export async function runAuditServiceMigrations(db: DatabaseConnection): Promise
     CREATE INDEX IF NOT EXISTS idx_audit_logs_resource_created ON audit_logs(resource, created_at);
   `);
 
+  // Create indexes for security_audit_logs performance
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_event_type ON security_audit_logs(event_type);
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_severity ON security_audit_logs(severity);
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_user_id ON security_audit_logs(user_id);
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_ip_address ON security_audit_logs(ip_address);
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_created_at ON security_audit_logs(created_at);
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_correlation_id ON security_audit_logs(correlation_id);
+  `);
+
+  // Composite indexes for security analysis
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_type_severity ON security_audit_logs(event_type, severity);
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS idx_security_audit_logs_ip_created ON security_audit_logs(ip_address, created_at);
+  `);
+
   // Create monthly partitions for 2024
   const partitions = [
     { name: 'audit_logs_y2024m01', start: '2024-01-01', end: '2024-02-01' },
@@ -95,9 +147,19 @@ export async function runAuditServiceMigrations(db: DatabaseConnection): Promise
     { name: 'audit_logs_y2025m12', start: '2025-12-01', end: '2026-01-01' },
   ];
 
+  // Create partitions for audit_logs
   for (const partition of partitions) {
     await db.query(`
       CREATE TABLE IF NOT EXISTS ${partition.name} PARTITION OF audit_logs
+      FOR VALUES FROM ('${partition.start}') TO ('${partition.end}')
+    `);
+  }
+
+  // Create partitions for security_audit_logs
+  for (const partition of partitions) {
+    const securityPartitionName = partition.name.replace('audit_logs_', 'security_audit_logs_');
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS ${securityPartitionName} PARTITION OF security_audit_logs
       FOR VALUES FROM ('${partition.start}') TO ('${partition.end}')
     `);
   }

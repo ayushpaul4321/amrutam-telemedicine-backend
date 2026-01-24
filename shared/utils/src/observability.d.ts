@@ -1,0 +1,35 @@
+import { NodeSDK } from '@opentelemetry/sdk-node';
+import { SpanKind } from '@opentelemetry/api';
+import { register, Counter, Histogram, Gauge } from 'prom-client';
+import winston from 'winston';
+export declare const httpRequestsTotal: Counter<"method" | "route" | "status_code" | "service">;
+export declare const httpRequestDuration: Histogram<"method" | "route" | "status_code" | "service">;
+export declare const databaseOperationsTotal: Counter<"status" | "service" | "operation" | "table">;
+export declare const databaseOperationDuration: Histogram<"service" | "operation" | "table">;
+export declare const cacheOperationsTotal: Counter<"status" | "service" | "operation">;
+export declare const activeConnections: Gauge<"type" | "service">;
+export declare const businessMetricsTotal: Counter<"service" | "metric_type">;
+export declare function initializeTracing(serviceName: string): NodeSDK;
+export declare function createLogger(serviceName: string): winston.Logger;
+export declare function generateCorrelationId(): string;
+export declare function setCorrelationId(correlationId: string): void;
+export declare function getCorrelationId(): string | undefined;
+export declare function correlationIdMiddleware(): (req: any, res: any, next: any) => void;
+export declare function metricsMiddleware(serviceName: string): (req: any, res: any, next: any) => void;
+export declare function trackDatabaseOperation<T>(operation: string, table: string, serviceName: string, fn: () => Promise<T>): Promise<T>;
+export declare function trackCacheOperation<T>(operation: string, serviceName: string, fn: () => Promise<T>): Promise<T>;
+export declare function trackBusinessMetric(metricType: string, serviceName: string): void;
+export declare function createSpan<T>(name: string, fn: (span: any) => Promise<T>, kind?: SpanKind): Promise<T>;
+export declare function updateHealthMetrics(serviceName: string, healthy: boolean): void;
+export declare function trackSLACompliance(operation: string, duration: number, threshold: number, serviceName: string): void;
+export declare const ALERT_THRESHOLDS: {
+    HTTP_ERROR_RATE: number;
+    HTTP_P95_LATENCY_READ: number;
+    HTTP_P95_LATENCY_WRITE: number;
+    DATABASE_ERROR_RATE: number;
+    CACHE_MISS_RATE: number;
+    MEMORY_USAGE: number;
+    CPU_USAGE: number;
+};
+export { register as prometheusRegister };
+//# sourceMappingURL=observability.d.ts.map

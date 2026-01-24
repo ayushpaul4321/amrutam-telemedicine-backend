@@ -1,0 +1,380 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Backup and Disaster Recovery Overview",
+    "tags": ["backup", "disaster-recovery", "amrutam"],
+    "style": "dark",
+    "timezone": "browser",
+    "refresh": "30s",
+    "time": {
+      "from": "now-24h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Backup Status",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "backup_total_count",
+            "legendFormat": "Total Backups"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "steps": [
+                {
+                  "color": "red",
+                  "value": 0
+                },
+                {
+                  "color": "yellow",
+                  "value": 1
+                },
+                {
+                  "color": "green",
+                  "value": 5
+                }
+              ]
+            }
+          }
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 6,
+          "x": 0,
+          "y": 0
+        }
+      },
+      {
+        "id": 2,
+        "title": "Latest Backup Age",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "backup_latest_age_seconds / 3600",
+            "legendFormat": "Hours Since Last Backup"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "h",
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "steps": [
+                {
+                  "color": "green",
+                  "value": 0
+                },
+                {
+                  "color": "yellow",
+                  "value": 12
+                },
+                {
+                  "color": "red",
+                  "value": 24
+                }
+              ]
+            }
+          }
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 6,
+          "x": 6,
+          "y": 0
+        }
+      },
+      {
+        "id": 3,
+        "title": "RPO Compliance",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "dr_rpo_compliance",
+            "legendFormat": "RPO Compliant"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "options": {
+                  "0": {
+                    "text": "NON-COMPLIANT",
+                    "color": "red"
+                  },
+                  "1": {
+                    "text": "COMPLIANT",
+                    "color": "green"
+                  }
+                },
+                "type": "value"
+              }
+            ]
+          }
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 6,
+          "x": 12,
+          "y": 0
+        }
+      },
+      {
+        "id": 4,
+        "title": "RTO Compliance",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "dr_rto_compliance",
+            "legendFormat": "RTO Compliant"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "options": {
+                  "0": {
+                    "text": "NON-COMPLIANT",
+                    "color": "red"
+                  },
+                  "1": {
+                    "text": "COMPLIANT",
+                    "color": "green"
+                  }
+                },
+                "type": "value"
+              }
+            ]
+          }
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 6,
+          "x": 18,
+          "y": 0
+        }
+      },
+      {
+        "id": 5,
+        "title": "Database Health Status",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "dr_primary_healthy",
+            "legendFormat": "Primary Database",
+            "format": "table"
+          },
+          {
+            "expr": "dr_secondary_healthy",
+            "legendFormat": "Secondary Database",
+            "format": "table"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "options": {
+                  "0": {
+                    "text": "UNHEALTHY",
+                    "color": "red"
+                  },
+                  "1": {
+                    "text": "HEALTHY",
+                    "color": "green"
+                  }
+                },
+                "type": "value"
+              }
+            ]
+          }
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 8
+        }
+      },
+      {
+        "id": 6,
+        "title": "Failover Readiness",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "dr_failover_ready",
+            "legendFormat": "Failover Ready"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "options": {
+                  "0": {
+                    "text": "NOT READY",
+                    "color": "red"
+                  },
+                  "1": {
+                    "text": "READY",
+                    "color": "green"
+                  }
+                },
+                "type": "value"
+              }
+            ]
+          }
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 8
+        }
+      },
+      {
+        "id": 7,
+        "title": "WAL Archive Growth",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "backup_wal_size_bytes",
+            "legendFormat": "WAL Archive Size"
+          },
+          {
+            "expr": "backup_wal_files_count",
+            "legendFormat": "WAL File Count"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Bytes",
+            "logBase": 1,
+            "min": 0
+          },
+          {
+            "label": "Count",
+            "logBase": 1,
+            "min": 0
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 24,
+          "x": 0,
+          "y": 16
+        }
+      },
+      {
+        "id": 8,
+        "title": "Backup Timeline",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "backup_total_count",
+            "legendFormat": "Total Backups"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Count",
+            "logBase": 1,
+            "min": 0
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 0,
+          "y": 24
+        }
+      },
+      {
+        "id": 9,
+        "title": "Recovery Objectives Tracking",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "dr_rpo_compliance",
+            "legendFormat": "RPO Compliance"
+          },
+          {
+            "expr": "dr_rto_compliance",
+            "legendFormat": "RTO Compliance"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Compliance (0=No, 1=Yes)",
+            "logBase": 1,
+            "min": 0,
+            "max": 1
+          }
+        ],
+        "gridPos": {
+          "h": 8,
+          "w": 12,
+          "x": 12,
+          "y": 24
+        }
+      },
+      {
+        "id": 10,
+        "title": "Recent Alerts",
+        "type": "alertlist",
+        "targets": [],
+        "options": {
+          "showOptions": "current",
+          "maxItems": 10,
+          "sortOrder": 1,
+          "dashboardAlerts": false,
+          "alertName": "",
+          "dashboardTitle": "",
+          "folderId": null,
+          "tags": ["backup", "disaster-recovery"]
+        },
+        "gridPos": {
+          "h": 8,
+          "w": 24,
+          "x": 0,
+          "y": 32
+        }
+      }
+    ],
+    "templating": {
+      "list": []
+    },
+    "annotations": {
+      "list": [
+        {
+          "name": "Backup Events",
+          "datasource": "Prometheus",
+          "enable": true,
+          "expr": "changes(backup_total_count[5m]) > 0",
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "titleFormat": "Backup Created",
+          "textFormat": "New backup created"
+        },
+        {
+          "name": "DR Events",
+          "datasource": "Prometheus",
+          "enable": true,
+          "expr": "changes(dr_failover_ready[5m]) != 0",
+          "iconColor": "rgba(255, 96, 96, 1)",
+          "titleFormat": "DR Status Change",
+          "textFormat": "Disaster recovery status changed"
+        }
+      ]
+    }
+  }
+}

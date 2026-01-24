@@ -26,9 +26,7 @@
     "prepare": "husky install"
   },
   "dependencies": {
-    "prom-client": "^15.1.0",
     "@opentelemetry/api": "^1.7.0",
-    "@opentelemetry/sdk-node": "^0.45.0",
     "@opentelemetry/auto-instrumentations-node": "^0.40.0",
     "@opentelemetry/exporter-jaeger": "^1.18.0",
     "@opentelemetry/exporter-prometheus": "^0.45.0",
@@ -36,7 +34,13 @@
     "@opentelemetry/instrumentation-http": "^0.45.0",
     "@opentelemetry/instrumentation-pg": "^0.37.0",
     "@opentelemetry/instrumentation-redis": "^0.35.0",
-    "express-prometheus-middleware": "^1.2.0"
+    "@opentelemetry/sdk-node": "^0.45.0",
+    "@types/nodemailer": "^7.0.5",
+    "@types/winston": "^2.4.4",
+    "express-prometheus-middleware": "^1.2.0",
+    "nodemailer": "^7.0.12",
+    "prom-client": "^15.1.0",
+    "winston": "^3.19.0"
   },
   "devDependencies": {
     "@types/jest": "^29.5.0",

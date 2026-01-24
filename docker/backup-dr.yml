@@ -1,0 +1,238 @@
+version: '3.8'
+
+services:
+  # Primary PostgreSQL with WAL archiving
+  postgres-primary:
+    image: postgres:15-alpine
+    container_name: amrutam-postgres-primary
+    environment:
+      POSTGRES_DB: amrutam_telemedicine
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      # WAL archiving configuration
+      POSTGRES_WAL_LEVEL: replica
+      POSTGRES_ARCHIVE_MODE: "on"
+      POSTGRES_MAX_WAL_SENDERS: 3
+      POSTGRES_WAL_KEEP_SEGMENTS: 32
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_primary_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./postgres/postgresql-primary.conf:/etc/postgresql/postgresql.conf
+      - wal_archive:/var/lib/postgresql/wal-archive
+      - backups:/var/lib/postgresql/backups
+    command: >
+      postgres
+      -c config_file=/etc/postgresql/postgresql.conf
+      -c wal_level=replica
+      -c archive_mode=on
+      -c archive_command='cp %p /var/lib/postgresql/wal-archive/%f'
+      -c max_wal_senders=3
+      -c wal_keep_segments=32
+      -c checkpoint_completion_target=0.9
+      -c log_statement=all
+      -c log_min_duration_statement=1000
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d amrutam_telemedicine"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - amrutam-network
+
+  # Secondary PostgreSQL for disaster recovery
+  postgres-secondary:
+    image: postgres:15-alpine
+    container_name: amrutam-postgres-secondary
+    environment:
+      POSTGRES_DB: amrutam_telemedicine
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      PGUSER: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_secondary_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./postgres/postgresql-secondary.conf:/etc/postgresql/postgresql.conf
+      - wal_archive:/var/lib/postgresql/wal-archive:ro
+      - backups:/var/lib/postgresql/backups:ro
+    command: >
+      postgres
+      -c config_file=/etc/postgresql/postgresql.conf
+      -c hot_standby=on
+      -c max_standby_streaming_delay=30s
+      -c wal_receiver_status_interval=10s
+      -c hot_standby_feedback=on
+    depends_on:
+      - postgres-primary
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d amrutam_telemedicine"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - amrutam-network
+
+  # Backup service
+  backup-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backup
+    container_name: amrutam-backup-service
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=postgres-primary
+      - DB_PORT=5432
+      - DB_NAME=amrutam_telemedicine
+      - DB_USER=postgres
+      - DB_PASSWORD=password
+      - BACKUP_DIR=/backups
+      - WAL_ARCHIVE_DIR=/wal-archive
+      - BACKUP_RETENTION_DAYS=30
+      - BACKUP_COMPRESSION_LEVEL=9
+      - WAL_RETENTION_HOURS=168
+      - CROSS_REGION_ENABLED=true
+      - CROSS_REGION_BUCKET=amrutam-backups-dr
+      - BACKUP_ENCRYPTION_ENABLED=true
+      - BACKUP_ENCRYPTION_KEY=your-backup-encryption-key-32-chars-change-in-production
+      - DR_RPO_MINUTES=15
+      - DR_RTO_MINUTES=60
+      - DR_AUTO_FAILOVER_ENABLED=false
+      - DR_HEALTH_CHECK_INTERVAL_SECONDS=30
+      - LOG_LEVEL=info
+    volumes:
+      - backups:/backups
+      - wal_archive:/wal-archive
+      - ../logs:/app/logs
+    depends_on:
+      - postgres-primary
+      - postgres-secondary
+    networks:
+      - amrutam-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3007/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Backup scheduler (cron-like service)
+  backup-scheduler:
+    image: alpine:latest
+    container_name: amrutam-backup-scheduler
+    environment:
+      - TZ=UTC
+    volumes:
+      - backups:/backups
+      - wal_archive:/wal-archive
+      - ../scripts:/scripts
+    command: >
+      sh -c "
+        apk add --no-cache dcron nodejs npm &&
+        npm install -g ts-node typescript &&
+        echo '0 2 * * * cd /scripts && ts-node backup-manager.ts backup create --type full' > /etc/crontabs/root &&
+        echo '0 */1 * * * cd /scripts && ts-node backup-manager.ts backup create --type incremental' >> /etc/crontabs/root &&
+        echo '0 0 * * 0 cd /scripts && ts-node backup-manager.ts dr test --type full-dr' >> /etc/crontabs/root &&
+        crond -f -d 8
+      "
+    depends_on:
+      - backup-service
+    networks:
+      - amrutam-network
+    restart: unless-stopped
+
+  # Monitoring for backup and DR
+  backup-monitor:
+    image: prom/prometheus:latest
+    container_name: amrutam-backup-monitor
+    ports:
+      - "9091:9090"
+    volumes:
+      - ../monitoring/prometheus/backup-prometheus.yml:/etc/prometheus/prometheus.yml
+      - backup_monitor_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - amrutam-network
+
+  # Grafana for backup and DR dashboards
+  backup-grafana:
+    image: grafana/grafana:latest
+    container_name: amrutam-backup-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - backup_grafana_data:/var/lib/grafana
+      - ../monitoring/grafana/backup-dashboards:/var/lib/grafana/dashboards
+    networks:
+      - amrutam-network
+
+  # MinIO for cross-region backup storage simulation
+  minio:
+    image: minio/minio:latest
+    container_name: amrutam-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin123
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - amrutam-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # MinIO client for bucket setup
+  minio-setup:
+    image: minio/mc:latest
+    container_name: amrutam-minio-setup
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 10;
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin123;
+      /usr/bin/mc mb myminio/amrutam-backups-dr;
+      /usr/bin/mc policy set public myminio/amrutam-backups-dr;
+      exit 0;
+      "
+    networks:
+      - amrutam-network
+
+volumes:
+  postgres_primary_data:
+    driver: local
+  postgres_secondary_data:
+    driver: local
+  backups:
+    driver: local
+  wal_archive:
+    driver: local
+  backup_monitor_data:
+    driver: local
+  backup_grafana_data:
+    driver: local
+  minio_data:
+    driver: local
+
+networks:
+  amrutam-network:
+    driver: bridge

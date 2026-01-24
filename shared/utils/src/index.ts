@@ -13,6 +13,11 @@ export * from './graceful-shutdown';
 export * from './health-check';
 export * from './saga';
 export * from './resilience';
+export * from './backup';
+export * from './disaster-recovery';
+export * from './security';
+export * from './security-config';
+export * from './security-monitoring';
 
 // Utility functions
 export { v4 as uuid } from 'uuid';

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: amrutam-telemedicine
+  labels:
+    name: amrutam-telemedicine
+    istio-injection: enabled

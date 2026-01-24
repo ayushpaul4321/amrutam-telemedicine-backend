@@ -154,14 +154,12 @@ export const createApp = (pool: Pool, options?: { enableCache?: boolean }): expr
       error: {
         code: 'INTERNAL_SERVER_ERROR',
         message: 'An unexpected error occurred',
-        correlationId: req.correlationId || 'unknown'
+        correlationId: (req as any).correlationId || 'unknown'
       }
     });
   });
 
   return app;
 };
-
-export default createApp;
 
 export default createApp;

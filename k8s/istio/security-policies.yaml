@@ -1,0 +1,115 @@
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: amrutam-telemedicine
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: gateway-authz
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    matchLabels:
+      app: gateway
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"]
+  - to:
+    - operation:
+        methods: ["GET", "POST", "PUT", "DELETE", "PATCH"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: auth-service-authz
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    matchLabels:
+      app: auth-service
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/amrutam-telemedicine/sa/gateway"]
+  - to:
+    - operation:
+        methods: ["GET", "POST"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: user-service-authz
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    matchLabels:
+      app: user-service
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/amrutam-telemedicine/sa/gateway"]
+  - to:
+    - operation:
+        methods: ["GET", "POST", "PUT", "DELETE"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: booking-service-authz
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    matchLabels:
+      app: booking-service
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/amrutam-telemedicine/sa/gateway"]
+  - to:
+    - operation:
+        methods: ["GET", "POST", "PUT", "DELETE"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: consultation-service-authz
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    matchLabels:
+      app: consultation-service
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/amrutam-telemedicine/sa/gateway"]
+  - to:
+    - operation:
+        methods: ["GET", "POST", "PUT", "DELETE"]
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: audit-service-authz
+  namespace: amrutam-telemedicine
+spec:
+  selector:
+    matchLabels:
+      app: audit-service
+  rules:
+  - from:
+    - source:
+        principals: 
+        - "cluster.local/ns/amrutam-telemedicine/sa/gateway"
+        - "cluster.local/ns/amrutam-telemedicine/sa/auth-service"
+        - "cluster.local/ns/amrutam-telemedicine/sa/user-service"
+        - "cluster.local/ns/amrutam-telemedicine/sa/booking-service"
+        - "cluster.local/ns/amrutam-telemedicine/sa/consultation-service"
+  - to:
+    - operation:
+        methods: ["GET", "POST"]

@@ -65,8 +65,8 @@ export class CachedDoctorService extends DoctorService {
       query.maxConsultationFee?.toString() || 'nomax',
       query.languages?.join(',') || 'nolang',
       query.rating?.toString() || 'norating',
-      query.searchTerm || 'noterm',
-      query.sortBy || 'createdAt',
+      'noterm', // No searchTerm in DoctorSearchQuery
+      query.sortBy || 'name',
       query.sortOrder || 'desc',
       `page-${query.page || 1}`,
       `limit-${query.limit || 20}`
@@ -228,7 +228,7 @@ export class CachedDoctorService extends DoctorService {
     // Common search patterns that should be pre-cached
     const commonSearches: DoctorSearchQuery[] = [
       { page: 1, limit: 20, sortBy: 'rating', sortOrder: 'desc' }, // Top rated
-      { page: 1, limit: 20, sortBy: 'createdAt', sortOrder: 'desc' }, // Recent
+      { page: 1, limit: 20, sortBy: 'name', sortOrder: 'desc' }, // Recent (changed from createdAt)
       { specialization: 'Cardiology', page: 1, limit: 20 },
       { specialization: 'Dermatology', page: 1, limit: 20 },
       { specialization: 'General Medicine', page: 1, limit: 20 },

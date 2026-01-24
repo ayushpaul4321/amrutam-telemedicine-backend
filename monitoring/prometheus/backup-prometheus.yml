@@ -1,0 +1,37 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "backup-alerts.yml"
+
+scrape_configs:
+  - job_name: 'backup-service'
+    static_configs:
+      - targets: ['backup-service:3007']
+    metrics_path: /metrics
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+  - job_name: 'postgres-primary'
+    static_configs:
+      - targets: ['postgres-primary:5432']
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  - job_name: 'postgres-secondary'
+    static_configs:
+      - targets: ['postgres-secondary:5432']
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  - job_name: 'postgres-exporter-primary'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 30s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093

@@ -1,26 +1,143 @@
 # Amrutam Telemedicine Platform Backend
 
-A production-grade telemedicine platform backend built with Node.js, TypeScript, PostgreSQL, and Redis. This system supports 100k+ daily consultations with p95 latency <200ms and 99.95% availability.
+A production-grade, HIPAA-compliant telemedicine platform backend built with modern microservices architecture, supporting 100k+ daily consultations with enterprise-level security, monitoring, and scalability.
+
+## 🏥 Overview
+
+The Amrutam Telemedicine Platform is a comprehensive healthcare system designed to support critical workflows including user management, doctor availability, consultation booking, prescriptions, compliance auditing, and administrative analytics. The platform maintains 99.95% availability with healthcare-grade security and auditability.
+
+### Key Features
+
+- **🔐 Enterprise Security**: HIPAA-compliant with end-to-end encryption, OWASP Top 10 protection
+- **⚡ High Performance**: p95 latency <200ms for reads, <500ms for writes
+- **🚀 Scalable Architecture**: Supports 100k+ daily consultations with auto-scaling
+- **📊 Comprehensive Monitoring**: Real-time observability with Prometheus, Grafana, and OpenTelemetry
+- **🔄 Event-Driven**: Asynchronous processing with Redis Streams and saga patterns
+- **🛡️ Resilient**: Circuit breakers, retry logic, and disaster recovery capabilities
+- **📋 Compliant**: Complete audit trails and immutable logging for healthcare compliance
 
 ## 🏗️ Architecture
 
-This is a microservices-based system with event-driven architecture:
+The platform follows a distributed microservices architecture with event-driven communication:
 
-### **Shared Packages**
-- `@amrutam/types`: TypeScript interfaces and type definitions
-- `@amrutam/utils`: Database utilities, validation, event bus, and common functions
+```
+┌─────────────────┐    ┌─────────────────┐
+│   Web Client    │    │  Mobile Client  │
+└─────────┬───────┘    └─────────┬───────┘
+          │                      │
+          └──────────┬───────────┘
+                     │
+          ┌─────────────────┐
+          │   API Gateway   │
+          └─────────┬───────┘
+                    │
+    ┌───────────────┼───────────────┐
+    │               │               │
+┌───▼───┐    ┌─────▼─────┐    ┌───▼────┐
+│ Auth  │    │  Booking  │    │ User   │
+│Service│    │  Service  │    │Service │
+└───┬───┘    └─────┬─────┘    └───┬────┘
+    │              │              │
+    └──────────────┼──────────────┘
+                   │
+          ┌────────▼────────┐
+          │   Event Bus     │
+          └────────┬────────┘
+                   │
+    ┌──────────────┼──────────────┐
+    │              │              │
+┌───▼───┐    ┌─────▼─────┐    ┌───▼────┐
+│ Audit │    │   Email   │    │Analytics│
+│Worker │    │  Worker   │    │ Worker │
+└───────┘    └───────────┘    └────────┘
+```
 
-### **Core Services**
-- **Auth Service** (Port 3001): Authentication, authorization, JWT, MFA
-- **Booking Service** (Port 3002): Consultation booking, availability management
-- **User Service** (Port 3003): User profiles, doctor verification
-- **Audit Service**: Compliance logging, immutable audit trails
-- **Notification Service**: Email, SMS, push notifications
+## 🛠️ Technology Stack
 
-### **Infrastructure**
-- **PostgreSQL**: Primary database with partitioning and indexing
-- **Redis**: Caching, session storage, and event bus (Redis Streams)
-- **Docker**: Containerized development environment
+### Core Technologies
+- **Runtime**: Node.js 18+ with TypeScript
+- **Database**: PostgreSQL 15+ with connection pooling and read replicas
+- **Cache**: Redis 7+ with clustering and encryption
+- **Message Queue**: Redis Streams for event processing
+- **API Gateway**: Express.js with comprehensive middleware
+
+### Infrastructure & DevOps
+- **Containerization**: Docker with multi-stage builds
+- **Orchestration**: Kubernetes with Helm charts and Istio service mesh
+- **Infrastructure as Code**: Terraform with AWS provider
+- **CI/CD**: GitHub Actions with automated testing and deployment
+- **Monitoring**: Prometheus, Grafana, OpenTelemetry, and CloudWatch
+
+### Security & Compliance
+- **Authentication**: OAuth2/JWT with multi-factor authentication
+- **Encryption**: TLS 1.3, AES-256 for data at rest
+- **Secrets Management**: AWS Secrets Manager with rotation
+- **Compliance**: HIPAA-compliant audit trails and data handling
+
+## 🏢 Services Architecture
+
+### 🚪 Gateway Service (Port 3000)
+**Central API gateway with comprehensive security and routing**
+- Request routing and load balancing
+- JWT authentication and authorization
+- Rate limiting (per-user and per-IP)
+- Request/response validation against OpenAPI schemas
+- CORS, security headers, and OWASP protection
+- Distributed tracing and metrics collection
+
+### 🔐 Auth Service (Port 3001)
+**Enterprise authentication and authorization**
+- OAuth2/JWT token management with refresh tokens
+- Multi-factor authentication for doctors
+- Role-based access control (RBAC)
+- Session management with Redis
+- Password policies and account lockout
+- Security event logging
+
+### 👥 User Service (Port 3002)
+**User and doctor profile management**
+- User registration and profile management
+- Doctor verification and license management
+- Specialization and availability management
+- User search and filtering with caching
+- Profile photo and document storage
+- Integration with external verification services
+
+### 📅 Booking Service (Port 3003)
+**Consultation booking with concurrency control**
+- Doctor availability slot management
+- Consultation booking with SELECT FOR UPDATE locking
+- Idempotency key handling for safe retries
+- Event publishing for booking confirmations
+- Calendar integration and conflict resolution
+- Automated reminder notifications
+
+### 🏥 Consultation Service (Port 3004)
+**Consultation lifecycle and prescription management**
+- Consultation status management and workflows
+- Prescription creation with drug interaction checking
+- Medical record handling with PHI encryption
+- Billing event triggers and integration
+- Telemedicine session management
+- Clinical decision support tools
+
+### 📋 Audit Service (Port 3005)
+**HIPAA-compliant audit logging and compliance**
+- Immutable audit log storage with encryption
+- Comprehensive action logging for all operations
+- Monthly partitioning for performance optimization
+- Compliance reporting and data retention
+- Security event correlation and alerting
+- Automated compliance checks
+
+### 📧 Notification Service (Port 3006)
+**Multi-channel notification delivery**
+- Email notifications with template management
+- SMS integration with delivery tracking
+- Push notifications for mobile apps
+- Event-driven notification processing
+- Delivery status tracking and retry logic
+- Notification preferences management
 
 ## ✅ Features Implemented
 
